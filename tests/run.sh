@@ -19,7 +19,7 @@ newrepo() {
   git -C "$1" config core.autocrlf false
 }
 # Sahte anahtar calisma aninda uretilir; depoda gizli bilgiye benzer metin durmaz.
-secret="ghp_$(LC_ALL=C tr -dc 'A-Za-z0-9' < /dev/urandom | head -c 36)"
+secret="ghp_$(head -c 4000 /dev/urandom | LC_ALL=C tr -dc 'A-Za-z0-9' | cut -c1-36)"
 
 run "$ROOT/oneshot" verify; check "kurulu araclar degismemis" 0 $rc
 

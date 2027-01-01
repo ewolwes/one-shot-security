@@ -61,6 +61,8 @@ cmd_scan() {
   local dir="${1:-.}" g o s rc r_dir r_git=yok r_osv r_sast
   [ -d "$dir" ] || die "klasor yok: $dir"
   dir="$(cd "$dir" && pwd)"
+  # osv-scanner kisaltilmis Windows yollarini (RUNNER~1) kabul etmez.
+  [ -z "$EXE" ] || dir="$(cygpath -lm "$dir")"
   g="$(tool gitleaks)" || exit 2
   o="$(tool osv-scanner)" || exit 2
   s="$(tool opengrep)" || exit 2

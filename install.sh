@@ -130,7 +130,7 @@ while IFS=$'\t' read -r tool ver plat url sum; do
   src="$d/$tool$EXE"
   # restic zip icinde dosya adi surum tasir (restic_0.20.0_windows_amd64.exe).
   [ -f "$src" ] || src="$(find "$d" -type f -name "$tool*$EXE" | head -n 1)"
-  [ -n "$src" ] && [ -f "$src" ] || die "arsivde $tool bulunamadi"
+  [ -f "$src" ] || die "arsivde $tool bulunamadi"
   if [ "$tool" = opengrep ] && [ "$os" = windows ]; then
     # Windows paketi yan dosyalariyla (dll) birlikte gelir.
     cp -R "$(dirname "$src")/." "$NEW/"
