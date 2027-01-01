@@ -13,7 +13,9 @@ pass=0; fail=0
 
 check() { # ad beklenen gelen
   if [ "$2" = "$3" ]; then pass=$((pass + 1)); printf 'ok    %s\n' "$1"
-  else fail=$((fail + 1)); printf 'HATA  %s (beklenen %s, gelen %s)\n' "$1" "$2" "$3"; tail -n 30 "$T/out" 2>/dev/null; fi
+  else fail=$((fail + 1)); printf 'HATA  %s (beklenen %s, gelen %s)\n' "$1" "$2" "$3"; tail -n 30 "$T/out" 2>/dev/null
+    # GitHub'da calisma sayfasinda da gorunsun.
+    [ -z "${CI:-}" ] || printf '::error::%s (beklenen %s, gelen %s) %s\n' "$1" "$2" "$3" "$(tail -n 6 "$T/out" 2>/dev/null | tr '\n' '|' | cut -c1-600)"; fi
 }
 run() { "$@" > "$T/out" 2>&1; rc=$?; }
 has() { if grep -q -- "$1" "$T/out"; then echo var; else echo yok; fi; }

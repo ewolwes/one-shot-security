@@ -12,7 +12,7 @@ SQLI="id=1' OR '1'='1' UNION SELECT user,pass FROM users-- -"
 REPO="$T/yayin"; git init -q "$REPO"; copy_kit "$REPO"; release 90.0.0
 K="$T/kit"; git clone -q --branch v90.0.0 "$REPO" "$K" 2>/dev/null
 python3 "$ROOT/tests/backend.py" & app=$!
-trap 'kill $app; "$K/oneshot" shield stop >/dev/null 2>&1; docker rm -f oss-app >/dev/null 2>&1; docker network rm oss-ag >/dev/null 2>&1; rm -rf "$T"' EXIT
+trap 'kill $app; "$K/oneshot" shield stop >/dev/null 2>&1; docker compose -f "$T/ornek/compose.yaml" down -v >/dev/null 2>&1; rm -rf "$T"' EXIT
 for _ in $(seq 1 50); do curl -s -o /dev/null http://127.0.0.1:9000/ && break; sleep 0.2; done
 
 export SHIELD_BACKEND=http://localhost:9000
@@ -73,10 +73,14 @@ run "$K/oneshot" update --yes; check "kalkani bozan surum geri alinir" "2 90.1.0
 check "geri donuste site ve koruma acik" "200 403" "$(code "$U/") $(code -G --data-urlencode "$SQLI" "$U/")"
 SHIELD_MODE=DetectionOnly run "$K/oneshot" shield restart; check "izleme modu engellemez" 200 "$(code -G --data-urlencode "$SQLI" "$U/")"
 
-# --- uygulama Docker'da, portu disariya kapali
-docker network create oss-ag >/dev/null
-docker run -d --name oss-app --network oss-ag -v "$ROOT/tests/backend.py:/b.py:ro" python:3.13-alpine python /b.py >/dev/null
-SHIELD_MODE=On SHIELD_NETWORK=oss-ag run "$K/oneshot" shield http://oss-app:9000
-check "Docker agindaki uygulama" "0 200 403" "$rc $(code "$U/") $(code -G --data-urlencode "$SQLI" "$U/")"
+# --- ornek guvenli kurulum (examples/secure-stack): kalkan uygulamanin Docker agina girer
+cp -R "$ROOT/examples/secure-stack" "$T/ornek"; echo "test-$RANDOM" > "$T/ornek/db_password.txt"; chmod 644 "$T/ornek/db_password.txt"
+ornek() { docker compose -f "$T/ornek/compose.yaml" "$@"; }
+run ornek up -d --wait; check "ornek kurulum basliyor" 0 $rc
+check "ornek hicbir port acmaz" 0 "$(ornek ps --format '{{.Ports}}' | grep -c -- '->')"
+ornek exec -T app nc -z -w 3 db 5432; check "uygulama veritabanina ulasir" 0 $?
+ornek exec -T db wget -q -T 4 -O /dev/null http://example.com 2>/dev/null; check "veritabani internete cikamaz" 1 $?
+SHIELD_MODE=On SHIELD_NETWORK=secure-stack_front run "$K/oneshot" shield http://app:8080
+check "kalkan Docker agindaki uygulamayi korur" "0 200 403" "$rc $(code "$U/") $(code -G --data-urlencode "$SQLI" "$U/")"
 run "$K/install.sh" --uninstall; check "kaldirma" "0 000" "$rc $(code "$U/")"
 finish
