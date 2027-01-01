@@ -31,6 +31,10 @@ check "kurallar $want hatanin hepsini buluyor" "$want" "$got"
 newrepo "$T/temiz"; printf 'print("merhaba")\n' > "$T/temiz/a.py"
 git -C "$T/temiz" add -A; git -C "$T/temiz" commit -qm ilk
 run "$ROOT/oneshot" scan "$T/temiz"; check "temiz proje 0 doner" 0 $rc
+mkdir "$T/temiz/.oneshot"
+printf '{"name":"t","version":"1.0.0","lockfileVersion":3,"packages":{"":{"name":"t","version":"1.0.0"},"node_modules/lodash":{"version":"4.17.15"}}}\n' > "$T/temiz/.oneshot/package-lock.json"
+run "$ROOT/oneshot" scan "$T/temiz"; check "baska klasorden taramada .oneshot atlanir" 0 $rc
+rm -r "$T/temiz/.oneshot"
 
 newrepo "$T/kotu"
 cp "$ROOT/tests/rules/python.py" "$T/kotu/app.py"

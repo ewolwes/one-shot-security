@@ -1,6 +1,8 @@
 name: test
 on:
   push:
+    branches: [main]
+    paths-ignore: ["**.md", "docs/**"]
   pull_request:
   schedule:
     - cron: "17 5 * * 1"
