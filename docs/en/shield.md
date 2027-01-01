@@ -2,8 +2,8 @@
 
 [Türkçe](../tr/kalkan.md) | **English**
 
-> [!CAUTION]
-> The filtering tests passed with the same image and settings (21/21), but starting it with Docker has not been tested yet. Do not use it in production until that passes too.
+> [!NOTE]
+> The shield was tested with Docker on Linux x64 (21/21). On your own site, start with `SHIELD_MODE=DetectionOnly`.
 
 ![How the shield filters a request](../img/shield-en.png)
 

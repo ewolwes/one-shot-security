@@ -19,7 +19,7 @@ Yaklaşık 300 MB boş yer gerekir. Kalkan için ayrıca Docker gerekir.
 Proje klasörünüzde:
 
 ```bash
-git clone --depth 1 https://github.com/ewolwes/one-shot-security.git .oneshot
+git clone --depth 1 --branch v1.0.0 https://github.com/ewolwes/one-shot-security.git .oneshot
 ./.oneshot/install.sh
 ```
 

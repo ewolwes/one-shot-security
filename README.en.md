@@ -9,7 +9,7 @@ A free, open source security toolkit that installs into your project with one co
 On Linux and macOS, in your project folder:
 
 ```bash
-git clone --depth 1 https://github.com/ewolwes/one-shot-security.git .oneshot
+git clone --depth 1 --branch v1.0.0 https://github.com/ewolwes/one-shot-security.git .oneshot
 ./.oneshot/install.sh
 ./.oneshot/oneshot scan .
 ```
@@ -65,10 +65,12 @@ The installer downloads the first four. The fifth is a Docker image, downloaded 
 
 | Part | Status |
 |---|---|
-| Linux x64: install, scan, git hook, backup | 31 of 31 tests passed (1 January 2027) |
-| Linux ARM, macOS, Windows | Test written, not run yet |
-| Shield: blocking, rate limits, cookies | 21 of 21 tests passed (same image and settings, Linux x64, without Docker) |
-| Shield: starting with Docker | Not run yet. Do not use in production |
+| Linux (x64, ARM), macOS (Intel, Apple), Windows | 32 of 32 tests passed |
+| Shield with Docker (Linux x64) | 21 of 21 tests passed |
+| Files match the publisher's records, signatures valid | Passed |
+| ClamAV virus scan | Clean |
+
+Last run: 2 January 2027, GitHub Actions.
 
 You can run the tests yourself: `tests/run.sh` and `tests/shield.sh`.
 

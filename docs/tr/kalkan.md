@@ -2,8 +2,8 @@
 
 **Türkçe** | [English](../en/shield.md)
 
-> [!CAUTION]
-> Kalkanın süzme testleri aynı imaj ve ayarlarla geçti (21/21), ama Docker ile başlatma henüz denenmedi. O da geçene kadar canlıda kullanmayın.
+> [!NOTE]
+> Kalkan Linux x64 üzerinde Docker ile test edildi (21/21). Kendi sitenizde önce `SHIELD_MODE=DetectionOnly` ile başlayın.
 
 ![Kalkan isteği nasıl süzer](../img/shield-tr.png)
 

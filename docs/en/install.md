@@ -19,7 +19,7 @@ You need about 300 MB of free space. The shield also needs Docker.
 In your project folder:
 
 ```bash
-git clone --depth 1 https://github.com/ewolwes/one-shot-security.git .oneshot
+git clone --depth 1 --branch v1.0.0 https://github.com/ewolwes/one-shot-security.git .oneshot
 ./.oneshot/install.sh
 ```
 

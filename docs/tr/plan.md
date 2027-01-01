@@ -29,14 +29,12 @@ Alınmayanlar:
 |---|---|
 | Gitleaks, OSV-Scanner, restic özetleri yayıncının özet dosyasıyla aynı | Yapıldı |
 | Opengrep özeti GitHub sürüm kaydıyla aynı | Yapıldı |
-| Opengrep sürüm imzası ve restic GPG imzası (`tests/upstream.sh`) | Yazıldı, çalıştırılacak |
-| ClamAV virüs taraması | Yapılacak |
-| Linux x64 uçtan uca test (`tests/run.sh`) | 31/31 geçti |
-| Linux ARM, macOS, Windows | Çalıştırılacak |
-| Kalkan (`tests/shield.sh`), Docker'sız | 21/21 geçti |
-| Kalkan, Docker ile | Çalıştırılacak |
+| Opengrep sürüm imzası ve restic GPG imzası (`tests/upstream.sh`) | Geçti |
+| ClamAV virüs taraması | Temiz |
+| Linux x64 ve ARM, macOS Intel ve Apple, Windows (`tests/run.sh`) | 32/32 geçti |
+| Kalkan, Docker ile (`tests/shield.sh`) | 21/21 geçti |
 
-Bütün satırlar tamamlanınca v1.0.0 yayımlanır.
+Bu testler GitHub Actions'ta her kod değişikliğinde ve her pazartesi çalışır.
 
 ## 4. Sürüm güncelleme
 

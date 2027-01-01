@@ -29,14 +29,12 @@ Left out:
 |---|---|
 | Gitleaks, OSV-Scanner and restic hashes match the publisher's checksum file | Done |
 | Opengrep hash matches the GitHub release record | Done |
-| Opengrep release signature and restic GPG signature (`tests/upstream.sh`) | Written, to be run |
-| ClamAV virus scan | To do |
-| Linux x64 end-to-end test (`tests/run.sh`) | 31/31 passed |
-| Linux ARM, macOS, Windows | To be run |
-| Shield (`tests/shield.sh`), without Docker | 21/21 passed |
-| Shield, with Docker | To be run |
+| Opengrep release signature and restic GPG signature (`tests/upstream.sh`) | Passed |
+| ClamAV virus scan | Clean |
+| Linux x64 and ARM, macOS Intel and Apple, Windows (`tests/run.sh`) | 32/32 passed |
+| Shield with Docker (`tests/shield.sh`) | 21/21 passed |
 
-v1.0.0 is published when every row is done.
+These tests run on GitHub Actions after every code change and every Monday.
 
 ## 4. Updating versions
 

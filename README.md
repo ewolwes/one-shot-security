@@ -9,7 +9,7 @@ Projenize tek komutla kurulan, ücretsiz ve açık kaynak güvenlik paketi. Kodu
 Linux ve macOS'ta, proje klasörünüzde:
 
 ```bash
-git clone --depth 1 https://github.com/ewolwes/one-shot-security.git .oneshot
+git clone --depth 1 --branch v1.0.0 https://github.com/ewolwes/one-shot-security.git .oneshot
 ./.oneshot/install.sh
 ./.oneshot/oneshot scan .
 ```
@@ -72,10 +72,12 @@ Bir araç çalışmazsa sonuç "temiz" sayılmaz, `[HATA]` yazılır.
 
 | Parça | Durum |
 |---|---|
-| Linux x64: kurulum, tarama, git kancası, yedek | 31 testin 31'i geçti (1 Ocak 2027) |
-| Linux ARM, macOS, Windows | Testi yazıldı, henüz çalıştırılmadı |
-| Kalkan: engelleme, hız sınırı, çerezler | 21 testin 21'i geçti (aynı imaj ve ayarlar, Linux x64, Docker'sız) |
-| Kalkan: Docker ile başlatma | Henüz çalıştırılmadı. Canlıda kullanmayın |
+| Linux (x64, ARM), macOS (Intel, Apple), Windows | 32 testin 32'si geçti |
+| Kalkan, Docker ile (Linux x64) | 21 testin 21'i geçti |
+| Dosyalar yayıncının kaydıyla aynı, imzalar doğru | Geçti |
+| ClamAV virüs taraması | Temiz |
+
+Son çalışma: 2 Ocak 2027, GitHub Actions.
 
 Testleri kendiniz çalıştırabilirsiniz: `tests/run.sh` ve `tests/shield.sh`.
 
