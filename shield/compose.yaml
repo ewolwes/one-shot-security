@@ -56,7 +56,10 @@ services:
           sleep 30
         done
     stop_signal: SIGKILL
-    healthcheck: {disable: true}
+    # Kapatilirsa "docker compose up --wait" hata verir.
+    healthcheck:
+      test: ["CMD", "test", "-w", "/var/log/oneshot"]
+      interval: 10s
     volumes:
       - ../monitor/logs/shield:/var/log/oneshot
     logging: *docker-log

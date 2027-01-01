@@ -69,6 +69,11 @@ run "$K/install.sh" --yes --without opengrep,osv-scanner; check "parca cikarma v
 run "$K/oneshot" verify; check "kalan araclar saglam" "0 yok" "$rc $(has opengrep)"
 run "$K/oneshot" scan "$P"; check "yalniz secilen araclar tarar" "0 yok" "$rc $(has 'Kod hatalari')"
 
+# --- kullanicilara verilen ornek CI dosyasi
+copy_kit "$T/ci/.oneshot"; cp -R "$K/bin" "$T/ci/.oneshot/bin"
+run "$T/ci/.oneshot/install.sh" $(sed -n 's#.*run: ./.oneshot/install.sh ##p' "$ROOT/docs/project-ci.yml"); check "ornek CI kurulumu" 0 $rc
+run "$T/ci/.oneshot/oneshot" scan "$T/ci"; check "ornek CI taramasi" "0 var" "$rc $(has 'Kod hatalari')"
+
 # --- sorular: dil, parca sec (opengrep geri), tarama, yedek, kayit, onay
 printf '2\n1\n\nn\n2\n%s\nn\n30\n1\ny\n' "$T/yedek" > "$T/yanit"
 run env -u ONESHOT_LANG "$K/install.sh" --setup < "$T/yanit"; check "sorularla kurulum" 0 $rc
