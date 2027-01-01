@@ -30,7 +30,8 @@ srv systemctl daemon-reload; srv sh -c 'systemctl restart ssh.socket 2>/dev/null
 ulasir() { [[ "$(docker exec "$N-$1" timeout 5 bash -c "exec 3<>/dev/tcp/$S/1988 && head -c 4 <&3" 2>/dev/null)" == SSH-* ]] && echo evet || echo hayir; }
 dene() { # istemci kullanici kac
   for _ in $(seq 1 "$3"); do
-    docker exec "$N-$1" ssh -p 1988 -o BatchMode=yes -o ConnectTimeout=5 -o StrictHostKeyChecking=no -o UserKnownHostsFile=/dev/null "$2@$S" true >/dev/null 2>&1; done; }
+    # Yasak baglanti acikken gelirse ssh dakikalarca asili kalir; o sirada yasak da dolar.
+    docker exec "$N-$1" timeout 10 ssh -p 1988 -o BatchMode=yes -o ConnectTimeout=5 -o StrictHostKeyChecking=no -o UserKnownHostsFile=/dev/null "$2@$S" true >/dev/null 2>&1; done; }
 yasakli() { [[ " $(srv fail2ban-client status "$1" 2>/dev/null | tr '\n\t' '  ') " == *" $2 "* ]] && echo evet || echo hayir; }
 bekle() { for _ in $(seq 1 20); do [ "$(yasakli "$1" "$2")" = evet ] && break; sleep 1; done; yasakli "$1" "$2"; }
 
@@ -47,6 +48,7 @@ check "SSH portu, deneme sayisi ve bagli yonetici" "1 1 1" "$(for a in '^port = 
 # CVE-2026-109786: saldirgan, masumun adresini kullanici adina yazar.
 dene saldirgan "x $M on" 5
 check "saldirgan yasaklandi" evet "$(bekle sshd "$X")"
+check "yasak gunluge yazildi" 1 "$(srv grep -cF "[sshd] Ban $X" /var/log/fail2ban.log)"
 check "masum yasaklanmadi (CVE-2026-109786)" "hayir evet" "$(yasakli sshd "$M") $(ulasir masum)"
 check "saldirgan ulasamaz" hayir "$(ulasir saldirgan)"
 dene izinli yok 6; sleep 4; check "izinli adres yasaklanmaz" evet "$(ulasir izinli)"
