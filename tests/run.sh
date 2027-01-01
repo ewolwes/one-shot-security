@@ -71,7 +71,8 @@ run "$K/oneshot" scan "$P"; check "yalniz secilen araclar tarar" "0 yok" "$rc $(
 
 # --- kullanicilara verilen ornek CI dosyasi
 copy_kit "$T/ci/.oneshot"; cp -R "$K/bin" "$T/ci/.oneshot/bin"
-run "$T/ci/.oneshot/install.sh" $(sed -n 's#.*run: ./.oneshot/install.sh ##p' "$ROOT/docs/project-ci.yml"); check "ornek CI kurulumu" 0 $rc
+args="$(sed -n 's#.*run: ./.oneshot/install.sh ##p' "$ROOT/docs/project-ci.yml")"
+run "$T/ci/.oneshot/install.sh" $args; check "ornek CI kurulumu" 0 $rc
 run "$T/ci/.oneshot/oneshot" scan "$T/ci"; check "ornek CI taramasi" "0 var" "$rc $(has 'Kod hatalari')"
 
 # --- sorular: dil, parca sec (opengrep geri), tarama, yedek, kayit, onay
