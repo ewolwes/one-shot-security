@@ -9,7 +9,7 @@ A free, open source security toolkit that installs into your project with one co
 On Linux and macOS, in your project folder:
 
 ```bash
-git clone --depth 1 https://github.com/ewolwe-hermes/one-shot-security.git .oneshot
+git clone --depth 1 https://github.com/ewolwes/one-shot-security.git .oneshot
 ./.oneshot/install.sh
 ./.oneshot/oneshot scan .
 ```

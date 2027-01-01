@@ -16,7 +16,8 @@ for t in "${!SUMS[@]}"; do
     curl -fsSL -o "$D/restic.asc" "https://github.com/restic/restic/releases/download/$v/SHA256SUMS.asc"
     GNUPGHOME="$(mktemp -d)"; export GNUPGHOME
     curl -fsSL https://restic.net/gpg-key-alex.asc | gpg --quiet --import
-    gpg --status-fd 1 --verify "$D/restic.asc" "$D/restic.sums" 2>/dev/null | grep -q "VALIDSIG.*$RESTIC_PARMAK_IZI"
+    status="$(gpg --status-fd 1 --verify "$D/restic.asc" "$D/restic.sums" 2>/dev/null)"
+    grep -q "VALIDSIG.*$RESTIC_PARMAK_IZI" <<< "$status"
     echo "restic: GPG imzasi dogru"
   fi
 done

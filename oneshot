@@ -100,7 +100,7 @@ doh() {
 }
 
 cmd_web() {
-  local url="${1:-}" domain="${2:-}" host h body code ans c
+  local url="${1:-}" domain="${2:-}" host h code ans c
   case "$url" in https://*) ;; *) die "adres https:// ile baslamali" ;; esac
   host="${url#https://}"; host="${host%%/*}"; host="${host%%:*}"
   case "$host" in ''|*[!A-Za-z0-9.-]*) die "gecersiz adres" ;; esac
@@ -111,17 +111,18 @@ cmd_web() {
   h="$(curl -sS --proto '=https' --max-time 20 -o /dev/null -D - "$url" | tr -d '\r')"
   [ -n "$h" ] || die "siteye guvenli baglanti kurulamadi (sertifika veya erisim hatasi)"
   ok "TLS sertifikasi gecerli"
-  has() { printf '%s\n' "$h" | grep -qi "^$1:"; }
-  has strict-transport-security && ok "HSTS var" || bad "HSTS yok (araya girme)"
-  has content-security-policy && ok "CSP var" || bad "Content-Security-Policy yok (XSS)"
-  if has x-frame-options || printf '%s\n' "$h" | grep -qi '^content-security-policy:.*frame-ancestors'; then
+  has() { grep -qi "^$1:" <<< "$h"; }
+  header() { if has "$1"; then ok "$2"; else bad "$3"; fi; }
+  header strict-transport-security "HSTS var" "HSTS yok (araya girme)"
+  header content-security-policy "CSP var" "Content-Security-Policy yok (XSS)"
+  if has x-frame-options || grep -qi '^content-security-policy:.*frame-ancestors' <<< "$h"; then
     ok "Cerceveye alma korumasi var"; else bad "X-Frame-Options veya frame-ancestors yok"; fi
-  has x-content-type-options && ok "nosniff var" || bad "X-Content-Type-Options yok"
+  header x-content-type-options "nosniff var" "X-Content-Type-Options yok"
   while IFS= read -r c; do
     [ -n "$c" ] || continue
     local name="${c#*:}"; name="${name# }"; name="${name%%=*}"
     for a in secure httponly samesite; do
-      printf '%s\n' "$c" | grep -qiE ";[[:space:]]*$a" || bad "Cerez '$name': $a yok (oturum calma, CSRF)"
+      grep -qiE ";[[:space:]]*$a" <<< "$c" || bad "Cerez '$name': $a yok (oturum calma, CSRF)"
     done
   done <<EOF
 $(printf '%s\n' "$h" | grep -i '^set-cookie:')
@@ -139,7 +140,7 @@ EOF
   else bad "SPF sorgulanamadi"; fi
   if ans="$(doh "_dmarc.$domain" TXT)"; then
     case "$ans" in
-      *v=DMARC1*) if printf '%s' "$ans" | grep -qiE '[; ]p=(reject|quarantine)'; then ok "DMARC sahte postayi engelliyor"
+      *v=DMARC1*) if grep -qiE '[; ]p=(reject|quarantine)' <<< "$ans"; then ok "DMARC sahte postayi engelliyor"
                   else bad "DMARC var ama p=none: yalnizca izliyor"; fi ;;
       *) bad "DMARC yok (sahte e-posta)" ;;
     esac

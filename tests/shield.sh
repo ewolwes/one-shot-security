@@ -29,8 +29,8 @@ check "komut enjeksiyonu engellendi" 403 "$(code -G --data-urlencode 'host=127.0
 check "dosya okuma engellendi" 403 "$(code -G --data-urlencode 'f=../../../../etc/passwd' "$U/")"
 
 h="$(curl -s -D - -o /dev/null "$U/" | tr -d '\r')"
-sid="$(printf '%s\n' "$h" | grep -i 'set-cookie: sid=' | tr 'A-Z' 'a-z')"
-x="$(printf '%s\n' "$h" | grep -i 'set-cookie: XSRF' | tr 'A-Z' 'a-z')"
+sid="$(printf '%s\n' "$h" | grep -i 'set-cookie: sid=' | tr '[:upper:]' '[:lower:]')"
+x="$(printf '%s\n' "$h" | grep -i 'set-cookie: XSRF' | tr '[:upper:]' '[:lower:]')"
 for f in secure httponly samesite=lax; do
   check "oturum cerezi $f" 1 "$(printf '%s' "$sid" | grep -c "$f")"; done
 check "CSRF cerezi okunabilir kaldi" 0 "$(printf '%s' "$x" | grep -c httponly)"

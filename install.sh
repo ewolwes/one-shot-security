@@ -87,10 +87,19 @@ sha256() {
 }
 
 need="curl tar"
-if [ "$os" = windows ]; then need="$need unzip"; else need="$need bzip2"; fi
+[ "$os" = windows ] || need="$need bzip2"
 for c in $need; do
   command -v "$c" >/dev/null 2>&1 || die "'$c' gerekli ama kurulu degil"
 done
+
+# Git for Windows her zaman unzip icermez; Windows 10 ve 11'in kendi tar.exe'si zip acar.
+unzip_to() {
+  local wtar
+  wtar="$(cygpath -u "${SYSTEMROOT:-C:\\Windows}")/System32/tar.exe"
+  if [ -x "$wtar" ]; then "$wtar" -xf "$(cygpath -w "$1")" -C "$(cygpath -w "$2")"
+  elif command -v unzip >/dev/null 2>&1; then unzip -q "$1" -d "$2"
+  else die "zip acacak program bulunamadi (tar.exe veya unzip)"; fi
+}
 
 mkdir -p "$BIN"
 TMP="$(mktemp -d "$BIN/.indir.XXXXXX")"
@@ -114,7 +123,7 @@ while IFS=$'\t' read -r tool ver plat url sum; do
   d="$TMP/x-$tool"; mkdir "$d"
   case "$f" in
     *.tar.gz) tar -xzf "$f" -C "$d" ;;
-    *.zip) unzip -q "$f" -d "$d" ;;
+    *.zip) unzip_to "$f" "$d" ;;
     *.bz2) bzip2 -dc "$f" > "$d/$tool" ;;
     *) mv "$f" "$d/$tool$EXE" ;;
   esac
