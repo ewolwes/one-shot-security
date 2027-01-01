@@ -2,7 +2,26 @@
 
 [Türkçe](../tr/kurulum.md) | **English**
 
-![How installation works](../img/install-en.png)
+```bash
+git clone --depth 1 --branch v1.1.0 https://github.com/ewolwes/one-shot-security.git .oneshot
+./.oneshot/install.sh
+```
+
+![Setup questions](../img/setup-en.png)
+
+## Questions
+
+| Part | What is asked | Standard |
+|---|---|---|
+| opengrep | Which code flaws to show | all |
+| restic | Where backups go | empty |
+| shield | Address of your app, block or watch, port, login attempts per minute, rule channel, strictness, proxy | block, 8080, 10, lts, 1 |
+| fail2ban | How many failed attempts, within what time, how long a ban, addresses that are never banned | 5, 10m, 10m |
+| Logs | How many days to keep, send to the system log or not | 90, no |
+
+Each section shows the standard settings first. If they suit you, press Enter. Only parts your machine can run are listed: the shield needs Docker, fail2ban needs Debian or Ubuntu.
+
+To change things later: `./.oneshot/oneshot setup`
 
 ## Requirements
 
@@ -12,36 +31,35 @@
 | macOS (Intel, Apple) | `git` |
 | Windows 10 and 11 | [Git for Windows](https://git-scm.com/download/win) |
 
-You need about 300 MB of free space. The shield also needs Docker.
+You need about 300 MB of free space.
 
-## Install
-
-In your project folder:
+## Without questions
 
 ```bash
-git clone --depth 1 --branch v1.0.0 https://github.com/ewolwes/one-shot-security.git .oneshot
-./.oneshot/install.sh
+./.oneshot/install.sh --yes
+./.oneshot/install.sh --yes --without restic
+SHIELD_BACKEND=http://localhost:3000 F2B_MAXRETRY=3 \
+  ./.oneshot/install.sh --yes --with shield,fail2ban,autoupdate
 ```
 
-On Windows, double-click `.oneshot\install.cmd` instead of running the second line.
-
-## Options
-
-| Command | What it does |
-|---|---|
-| `./install.sh --no-hook` | Skips the git hook |
-| `./install.sh /path/to/project` | Installs the hook for a project in another folder |
-| `./install.sh --uninstall` | Removes the tools and the hook |
+All setting names: `./.oneshot/oneshot help setup`
 
 ## What changes in your project
 
-- A `.oneshot` folder is added. Git ignores it.
-- A git hook is installed that stops commits containing secrets. An existing hook is left alone, and the line to add is printed.
+- A `.oneshot` folder is added, and git ignores it.
+- A git hook is installed that stops commits containing secrets. An existing hook is left alone.
+- Only if you choose fail2ban, a system package is installed and the admin password is needed.
+
+![How installation works](../img/install-en.png)
+
+## Removal
+
+`./.oneshot/install.sh --uninstall` removes the tools, the hook, the shield, the fail2ban settings and the scheduled task. Then you can delete the `.oneshot` folder.
 
 ## Troubleshooting
 
 | Message | Fix |
 |---|---|
-| `SHA-256 tutmadi` (hash mismatch) | The file is damaged or altered. Try again, and [report it](../../SECURITY.md) if it continues |
-| `indirilemedi` (download failed) | Check your internet or proxy settings |
-| `gerekli ama kurulu degil` (required but missing) | Install the named program with your package manager |
+| `SHA-256 mismatch` | The file is damaged or altered. Try again, and [report it](../../SECURITY.md) if it continues |
+| `download failed` | Check your internet or proxy settings |
+| The animation looks broken | `ONESHOT_ANIMATION=0 ./.oneshot/install.sh` |

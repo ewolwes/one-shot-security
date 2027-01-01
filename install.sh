@@ -1,182 +1,248 @@
 #!/usr/bin/env bash
 # One Shot Security: tek komutla kurulum (Linux, macOS, Windows Git Bash).
 # Araclar yalnizca tools.lock icindeki resmi adreslerden iner; SHA-256 tutmazsa kurulmaz.
-# sudo istemez, sistem dosyalarina dokunmaz. Kaldirmak icin: ./install.sh --uninstall
+# fail2ban secilmedikce sudo istemez ve sistem dosyalarina dokunmaz.
 set -euo pipefail
-umask 077
-
 HERE="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
-BIN="$HERE/bin"
-LOCK="$HERE/tools.lock"
-MARK="one-shot-security"
-HOOK=1
-ACTION=install
-PROJECT=""
+for f in common log shield setup; do
+  # shellcheck source=/dev/null
+  . "$HERE/lib/$f.sh"
+done
 
-die() { printf 'HATA: %s\n' "$*" >&2; exit 1; }
-say() { printf '%s\n' "$*"; }
-
+ACTION=install ASK=auto PROJECT="" WITH="" WITHOUT=""
 usage() {
-  cat <<'EOF'
-Kullanim: ./install.sh [secenek] [proje-klasoru]
-  --no-hook     git commit oncesi gizli bilgi kontrolunu kurma
-  --uninstall   araclari ve kurulan git kancasini kaldir
-  -h, --help    bu yardim
-Proje klasoru verilmezse: bu depo .oneshot adiyla indirildiyse ust klasor kullanilir.
-EOF
+  T "Kullanim: ./install.sh [secenek] [proje-klasoru]
+  (seceneksiz)        sorularla kurulum
+  --yes               soru sormadan standart ayarlarla kur
+  --with a,b          parca ekle: shield, fail2ban, autoupdate, skills
+  --without a,b       parca cikar: opengrep, gitleaks, osv-scanner, restic, hook
+  --uninstall         kurulan her seyi kaldir
+Butun ayarlar: oneshot help setup" "Usage: ./install.sh [option] [project-folder]
+  (no option)         guided setup
+  --yes               install with standard settings, no questions
+  --with a,b          add parts: shield, fail2ban, autoupdate, skills
+  --without a,b       leave parts out: opengrep, gitleaks, osv-scanner, restic, hook
+  --uninstall         remove everything that was installed
+All settings: oneshot help setup"
 }
 
 while [ $# -gt 0 ]; do
   case "$1" in
-    --no-hook) HOOK=0 ;;
+    --yes) ASK=no ;;
+    --setup) ASK=yes ;;
+    --tools-only) ACTION=tools; ASK=no ;;
     --uninstall) ACTION=uninstall ;;
+    --with|--without) [ $# -gt 1 ] || { usage >&2; exit 2; }
+      if [ "$1" = --with ]; then WITH="$2"; else WITHOUT="$2"; fi; shift ;;
     -h|--help) usage; exit 0 ;;
-    -*) usage >&2; die "bilinmeyen secenek: $1" ;;
+    -*) usage >&2; exit 2 ;;
     *) PROJECT="$1" ;;
   esac
   shift
 done
 
-if [ -z "$PROJECT" ] && [ "$(basename "$HERE")" = ".oneshot" ]; then
-  PROJECT="$(dirname "$HERE")"
-fi
+FIRST=0; [ -f "$SETTINGS" ] || FIRST=1
+settings_load
+if [ -z "$PROJECT" ] && [ "$(basename "$HERE")" = .oneshot ]; then PROJECT="$(dirname "$HERE")"; fi
 if [ -n "$PROJECT" ]; then
-  [ -d "$PROJECT" ] || die "klasor yok: $PROJECT"
+  [ -d "$PROJECT" ] || die "$(T "klasor yok" "no such folder"): $PROJECT"
   PROJECT="$(cd "$PROJECT" && pwd)"
 fi
 
-# Projenin kendi git deposu varsa kanca dosyasinin tam yolunu yazar.
-hook_path() {
-  [ -n "$PROJECT" ] && command -v git >/dev/null 2>&1 || return 1
+# --- git kancasi
+git_file() { # projedeki git dosyasinin tam yolu
   local p
+  p="$(git -C "$PROJECT" rev-parse --git-path "$1")"
+  case "$p" in /*|?:*) printf '%s\n' "$p" ;; *) printf '%s/%s\n' "$PROJECT" "$p" ;; esac
+}
+in_git() { [ -n "$PROJECT" ] && command -v git >/dev/null 2>&1 && git -C "$PROJECT" rev-parse --git-dir >/dev/null 2>&1; }
+
+hook_install() {
+  local h
+  in_git || { T "Proje bir git deposu degil, kanca atlandi." "The project is not a git repository, hook skipped."; drop_component hook; return; }
+  h="$(git_file hooks/pre-commit)"
   # Ortak kanca klasoru (husky veya genel ayar) baska projeleri de etkiler: dokunma.
-  [ -z "$(git -C "$PROJECT" config core.hooksPath 2>/dev/null)" ] || return 1
-  p="$(git -C "$PROJECT" rev-parse --git-path hooks 2>/dev/null)" || return 1
-  case "$p" in /*|?:*) ;; *) p="$PROJECT/$p" ;; esac
-  printf '%s/pre-commit\n' "$p"
+  if [ -n "$(git -C "$PROJECT" config core.hooksPath)" ] || { [ -e "$h" ] && ! grep -q one-shot-security "$h"; }; then
+    say "$(T "Mevcut git kancaniza dokunulmadi. Icine ekleyebilirsiniz" "Your existing git hook was left alone. You can add"): \"$HERE/oneshot\" hook"
+    drop_component hook; return
+  fi
+  mkdir -p "$(dirname "$h")"
+  printf '#!/bin/sh\n# one-shot-security\nexec "%s" hook\n' "$HERE/oneshot" > "$h"
+  chmod 755 "$h"
+}
+
+hook_remove() {
+  local h
+  in_git || return 0
+  h="$(git_file hooks/pre-commit)"
+  if [ -f "$h" ] && grep -q one-shot-security "$h"; then rm -f "$h"; fi
 }
 
 if [ "$ACTION" = uninstall ]; then
-  if h="$(hook_path)" && [ -f "$h" ] && grep -q "$MARK" "$h"; then
-    rm -f "$h"; say "Git kancasi kaldirildi: $h"
-  fi
-  rm -rf "$BIN"
-  say "Araclar kaldirildi. Kalan klasoru silebilirsiniz: $HERE"
+  for c in autoupdate fail2ban shield; do
+    if has_component "$c"; then
+      case "$c" in shield) a=stop ;; *) a=off ;; esac
+      bash "$HERE/oneshot" "$c" "$a" || say "$c: $(T "kaldirilamadi" "could not be removed")"
+    fi
+  done
+  hook_remove
+  if [ -n "$PROJECT" ] && has_component skills; then rm -rf "$PROJECT"/.agents/skills/oneshot-*; fi
+  rm -rf "$BIN" "$SETTINGS"
+  say "$(T "Kaldirildi. Kayitlar ve kalan dosyalar icin bu klasoru silebilirsiniz" "Removed. You can delete this folder with its logs"): $HERE"
   exit 0
 fi
 
+# --- platform
 case "$(uname -s)" in
-  Linux) os=linux ;;
-  Darwin) os=darwin ;;
-  MINGW*|MSYS*|CYGWIN*) os=windows ;;
-  *) die "desteklenmeyen sistem: $(uname -s)" ;;
+  Linux) PLAT=linux ;;
+  Darwin) PLAT=darwin ;;
+  MINGW*|MSYS*|CYGWIN*) PLAT=windows ;;
+  *) die "$(uname -s)" ;;
 esac
-case "$(uname -m)" in
-  x86_64|amd64) arch=x64 ;;
-  arm64|aarch64) arch=arm64 ;;
-  *) die "desteklenmeyen islemci: $(uname -m)" ;;
+case "$PLAT:$(uname -m)" in
+  windows:*|*:x86_64|*:amd64) PLAT="$PLAT-x64" ;; # Windows ARM, x64 programlari oykunmeyle calistirir
+  *:arm64|*:aarch64) PLAT="$PLAT-arm64" ;;
+  *) die "$(uname -m)" ;;
 esac
-# Windows ARM, x64 programlari oykunmeyle calistirir.
-[ "$os" = windows ] && arch=x64
-PLAT="$os-$arch"
-EXE=""; [ "$os" = windows ] && EXE=.exe
 
-sha256() {
-  if command -v sha256sum >/dev/null 2>&1; then sha256sum < "$1" | cut -d' ' -f1
-  else shasum -a 256 < "$1" | cut -d' ' -f1; fi
-}
+# --- secim
+CHOICES="$TOOLS"
+if in_git; then CHOICES="$CHOICES hook"; fi
+if docker compose version >/dev/null 2>&1; then CHOICES="$CHOICES shield"; fi
+if fail2ban_possible; then CHOICES="$CHOICES fail2ban"; fi
+if [ -n "$EXE" ] || command -v crontab >/dev/null 2>&1; then CHOICES="$CHOICES autoupdate"; fi
+if [ -n "$PROJECT" ]; then CHOICES="$CHOICES skills"; fi
+if [ "$FIRST" = 1 ] && in_git; then add_component hook; fi
 
-need="curl tar"
-[ "$os" = windows ] || need="$need bzip2"
-for c in $need; do
-  command -v "$c" >/dev/null 2>&1 || die "'$c' gerekli ama kurulu degil"
+OLD="$ONESHOT_COMPONENTS"
+for c in ${WITH//,/ }; do
+  case " $CHOICES " in *" $c "*) add_component "$c" ;; *) die "$(T "bu makinede kurulamaz" "not available on this machine"): $c" ;; esac
 done
+for c in ${WITHOUT//,/ }; do drop_component "$c"; done
+if [ "$ASK" = yes ] || { [ "$ASK" = auto ] && [ -t 0 ]; }; then
+  # shellcheck disable=SC2086
+  wizard $CHOICES
+elif has_component shield && [[ ",$WITH," == *,fail2ban,* ]]; then F2B_WEB=yes
+fi
+if has_component shield && [ -z "$SHIELD_BACKEND" ]; then die "$(T "kalkan icin uygulama adresi gerekli" "the shield needs the address of your app"): SHIELD_BACKEND=http://localhost:3000"; fi
+if has_component shield; then SHIELD_BACKEND="$(shield_backend "$SHIELD_BACKEND")"; fi
+if has_component hook && ! has_component gitleaks; then drop_component hook; fi
 
-# Git for Windows her zaman unzip icermez; Windows 10 ve 11'in kendi tar.exe'si zip acar.
+# --- araclar
 unzip_to() {
+  # Git for Windows her zaman unzip icermez; Windows 10 ve 11'in kendi tar.exe'si zip acar.
   local wtar
   wtar="$(cygpath -u "${SYSTEMROOT:-C:\\Windows}")/System32/tar.exe"
-  if [ -x "$wtar" ]; then "$wtar" -xf "$(cygpath -w "$1")" -C "$(cygpath -w "$2")"
-  elif command -v unzip >/dev/null 2>&1; then unzip -q "$1" -d "$2"
-  else die "zip acacak program bulunamadi (tar.exe veya unzip)"; fi
+  if [ -x "$wtar" ]; then "$wtar" -xf "$(cygpath -w "$1")" -C "$(cygpath -w "$2")"; else unzip -q "$1" -d "$2"; fi
 }
 
-mkdir -p "$BIN"
-TMP="$(mktemp -d "$BIN/.indir.XXXXXX")"
-trap 'rm -rf "$TMP"' EXIT
-NEW="$TMP/new"; mkdir "$NEW"
+install_tools() {
+  local tool ver plat url sum f d src old
+  mkdir -p "$BIN"
+  TMP="$(mktemp -d "$BIN/.tmp.XXXXXX")"
+  trap 'rm -rf "$TMP"' EXIT
+  mkdir "$TMP/new"
+  while IFS=$'\t' read -r tool ver plat url sum; do
+    sum="${sum%$'\r'}"
+    if [ "$plat" != "$PLAT" ] || ! has_component "$tool"; then continue; fi
+    step "$tool $ver"
+    # Ayni surum saglamsa yeniden indirilmez.
+    old="$(awk -F'\t' -v t="$tool" -v s="$sum" '$1==t && $2==s{print $3}' "$BIN/installed" 2>/dev/null || true)"
+    if [ -n "$old" ] && [ -f "$BIN/$tool$EXE" ] && [ "$(sha256 "$BIN/$tool$EXE")" = "$old" ]; then
+      printf '%s\t%s\t%s\n' "$tool" "$sum" "$old" >> "$TMP/installed"
+      continue
+    fi
+    f="$TMP/${url##*/}"
+    curl --proto '=https' --proto-redir '=https' --tlsv1.2 -fsSL --retry 3 --connect-timeout 20 -o "$f" "$url" ||
+      die "$(T "indirilemedi" "download failed"): $url"
+    [ "$(sha256 "$f")" = "$sum" ] || die "$(T "SHA-256 tutmadi, hicbir sey kurulmadi" "SHA-256 mismatch, nothing was installed"): $url"
+    d="$TMP/x-$tool"; mkdir "$d"
+    case "$f" in
+      *.tar.gz) tar -xzf "$f" -C "$d" ;;
+      *.zip) unzip_to "$f" "$d" ;;
+      *.bz2) bzip2 -dc "$f" > "$d/$tool" ;;
+      *) mv "$f" "$d/$tool$EXE" ;;
+    esac
+    # restic zip icinde dosya adi surum tasir; Windows opengrep yan dosyalariyla gelir.
+    src="$(find "$d" -type f -name "$tool*$EXE" | head -n 1)"
+    [ -n "$src" ] || die "$tool: $(T "arsivde bulunamadi" "not found in the archive")"
+    if [ "$tool$EXE" = opengrep.exe ]; then cp -R "$(dirname "$src")/." "$TMP/new/"; else mv "$src" "$TMP/new/$tool$EXE"; fi
+    chmod 755 "$TMP/new/$tool$EXE"
+    case "$tool" in gitleaks|restic) src=version ;; *) src=--version ;; esac
+    "$TMP/new/$tool$EXE" "$src" >/dev/null || die "$tool: $(T "calismadi" "did not run")"
+    printf '%s\t%s\t%s\n' "$tool" "$sum" "$(sha256 "$TMP/new/$tool$EXE")" >> "$TMP/installed"
+  done < "$HERE/tools.lock"
+  # Once hepsi dogrulanir, sonra yerine konur: yarim kurulum kalmaz.
+  for tool in $TOOLS; do
+    if [ -e "$TMP/new/$tool$EXE" ] || ! has_component "$tool"; then rm -f "$BIN/$tool$EXE"; fi
+  done
+  cp -R "$TMP/new/." "$BIN/"
+  if [ -f "$TMP/installed" ]; then mv "$TMP/installed" "$BIN/installed"; else rm -f "$BIN/installed"; fi
+  rm -rf "$TMP"; trap - EXIT
+}
 
-say "One Shot Security kuruluyor ($PLAT)"
-count=0
-while IFS=$'\t' read -r tool ver plat url sum; do
-  sum="${sum%$'\r'}"
-  case "$tool" in ''|\#*) continue ;; esac
-  [ "$plat" = "$PLAT" ] || continue
-  printf '  %-12s %-9s ' "$tool" "$ver"
-  f="$TMP/${url##*/}"
-  curl --proto '=https' --proto-redir '=https' --tlsv1.2 -fsSL --retry 3 \
-    --connect-timeout 20 -o "$f" "$url" || die "indirilemedi: $url"
-  got="$(sha256 "$f")"
-  [ "$got" = "$sum" ] || die "SHA-256 tutmadi, hicbir sey kurulmadi: $url
-  beklenen $sum
-  gelen    $got"
-  d="$TMP/x-$tool"; mkdir "$d"
-  case "$f" in
-    *.tar.gz) tar -xzf "$f" -C "$d" ;;
-    *.zip) unzip_to "$f" "$d" ;;
-    *.bz2) bzip2 -dc "$f" > "$d/$tool" ;;
-    *) mv "$f" "$d/$tool$EXE" ;;
-  esac
-  src="$d/$tool$EXE"
-  # restic zip icinde dosya adi surum tasir (restic_0.20.0_windows_amd64.exe).
-  [ -f "$src" ] || src="$(find "$d" -type f -name "$tool*$EXE" | head -n 1)"
-  [ -f "$src" ] || die "arsivde $tool bulunamadi"
-  if [ "$tool" = opengrep ] && [ "$os" = windows ]; then
-    # Windows paketi yan dosyalariyla (dll) birlikte gelir.
-    cp -R "$(dirname "$src")/." "$NEW/"
-  else
-    mv "$src" "$NEW/$tool$EXE"
+# Istege bagli parcalarin hatasi araclari geri almaz; sonda bildirilir.
+part() { # bilesen acma-komutu kapatma-komutu
+  local c="$1" on="$2" off="$3"
+  if has_component "$c"; then
+    step "$c"
+    # shellcheck disable=SC2086
+    bash "$HERE/oneshot" $on || { FAILED=1; say "$c: $(T "kurulamadi" "could not be set up")"; }
+  elif [[ ",$OLD," == *",$c,"* ]]; then
+    # shellcheck disable=SC2086
+    bash "$HERE/oneshot" $off || FAILED=1
   fi
-  chmod 755 "$NEW/$tool$EXE"
-  rm -f "$f"
-  say "SHA-256 dogru"
-  count=$((count + 1))
-done < "$LOCK"
-[ "$count" -eq 4 ] || die "$PLAT icin 4 arac bekleniyordu, $count bulundu"
+}
 
-say "Araclar deneniyor"
-"$NEW/opengrep$EXE" --version >/dev/null || die "opengrep calismadi"
-"$NEW/gitleaks$EXE" version >/dev/null || die "gitleaks calismadi"
-"$NEW/osv-scanner$EXE" --version >/dev/null || die "osv-scanner calismadi"
-"$NEW/restic$EXE" version >/dev/null || die "restic calismadi"
-
-# Once hepsi dogrulanir, sonra yerine konur: yarim kurulum kalmaz.
-find "$BIN" -mindepth 1 -maxdepth 1 ! -path "$TMP" -exec rm -rf {} +
-cp -R "$NEW/." "$BIN/"
-( cd "$BIN" && for t in opengrep gitleaks osv-scanner restic; do
-    printf '%s  %s\n' "$(sha256 "$t$EXE")" "$t$EXE"; done ) > "$TMP/sums"
-mv "$TMP/sums" "$BIN/SHA256SUMS"
-
-if [ -n "$PROJECT" ] && command -v git >/dev/null 2>&1 &&
-   ex="$(git -C "$PROJECT" rev-parse --git-path info/exclude 2>/dev/null)"; then
-  if [ "$HERE" = "$PROJECT/.oneshot" ]; then
-    case "$ex" in /*|?:*) ;; *) ex="$PROJECT/$ex" ;; esac
+install_all() {
+  local ex
+  FAILED=0
+  install_tools
+  if in_git && [ "$HERE" = "$PROJECT/.oneshot" ]; then
+    ex="$(git_file info/exclude)"
     mkdir -p "$(dirname "$ex")"
     grep -qxF '.oneshot/' "$ex" 2>/dev/null || printf '.oneshot/\n' >> "$ex"
   fi
-  if [ "$HOOK" = 1 ]; then
-    if h="$(hook_path)" && { [ ! -e "$h" ] || grep -q "$MARK" "$h"; }; then
-      mkdir -p "$(dirname "$h")"
-      printf '#!/bin/sh\n# %s\nexec "%s" hook\n' "$MARK" "$HERE/oneshot" > "$h"
-      chmod 755 "$h"
-      say "Git kancasi kuruldu: her commit oncesi gizli bilgi aranir"
-    else
-      say "Mevcut git kancaniza dokunulmadi. Icine su satiri ekleyebilirsiniz:"
-      say "  \"$HERE/oneshot\" hook"
-    fi
-  fi
+  if has_component hook; then step hook; hook_install; else hook_remove; fi
+  settings_save
+  part shield "shield restart" "shield stop"
+  part fail2ban "fail2ban on" "fail2ban off"
+  part autoupdate "autoupdate on" "autoupdate off"
+  if has_component skills; then step skills; bash "$HERE/oneshot" skills "$PROJECT/.agents/skills" || FAILED=1; fi
+  return "$FAILED"
+}
+
+[ "$ACTION" = install ] || { install_tools; exit 0; }
+for c in curl tar $(if [ -z "$EXE" ] && has_component restic; then echo bzip2; fi); do
+  command -v "$c" >/dev/null 2>&1 || die "$(T "gerekli program yok" "required program is missing"): $c"
+done
+STEPS="$(printf '%s' "$ONESHOT_COMPONENTS" | tr ',' '\n' | grep -c .)"
+START="$(date +%s)"
+LOGFILE="$LOGS/install/$(date -u +%Y-%m-%dT%H%M%SZ)-$$.log"
+mkdir -p "$LOGS/install"
+if has_component fail2ban && [ "$(id -u)" != 0 ]; then
+  T "fail2ban icin yonetici parolasi istenebilir." "You may be asked for the admin password for fail2ban."
+  sudo -v || die sudo
+  export ONESHOT_QUIET_SUDO=1
 fi
 
-say ""
-say "Kurulum tamam. Simdi:"
-say "  \"$HERE/oneshot\" scan \"${PROJECT:-proje-klasoru}\""
+set +e
+if can_animate; then
+  STEP_FILE="$(mktemp)"
+  ( set -e; install_all ) > "$LOGFILE" 2>&1 < /dev/null &
+  animate $!; wait $!; rc=$?
+  rm -f "$STEP_FILE"
+  grep -v '^\[[0-9]*/[0-9]*\]' "$LOGFILE"
+else
+  ( set -e; install_all ) 2>&1 < /dev/null | tee "$LOGFILE"; rc="${PIPESTATUS[0]}"
+fi
+log_event install "$rc" "$(($(date +%s) - START))" "install/$(basename "$LOGFILE")" "$ONESHOT_COMPONENTS"
+if [ "$rc" != 0 ]; then
+  T "Kurulum tamamlanamadi. Ayrinti:" "The installation did not finish. Details:"; say "  $LOGFILE"
+  exit "$rc"
+fi
+logo
+settings_load
+say "$(T "Kurulum tamam" "Installation complete"): $(($(date +%s) - START)) $(T saniye seconds)"
+say "  \"$HERE/oneshot\" scan \"${PROJECT:-.}\""
+say "  \"$HERE/oneshot\" help"

@@ -2,42 +2,60 @@
 
 **Türkçe** | [English](../en/shield.md)
 
-> [!NOTE]
-> Kalkan Linux x64 üzerinde Docker ile test edildi (21/21). Kendi sitenizde önce `SHIELD_MODE=DetectionOnly` ile başlayın.
-
 ![Kalkan isteği nasıl süzer](../img/shield-tr.png)
 
-Kalkan, uygulamanızın önünde çalışan bir web güvenlik duvarıdır (WAF). Docker gerekir.
+Kalkan, uygulamanızın önünde çalışan bir web güvenlik duvarıdır (WAF): ModSecurity ve OWASP CRS kuralları. Docker gerekir.
 
 ```bash
 ./.oneshot/oneshot shield http://localhost:3000
+./.oneshot/oneshot shield test
 ```
 
-Kalkan `http://127.0.0.1:8080` adresinde açılır ve süzdüğü istekleri uygulamanıza iletir.
+## Uygulamanız Docker'daysa
+
+En güvenli yol budur: uygulamanın portu dışarıya hiç açılmaz, kalkan onun ağına girer.
+
+```bash
+SHIELD_NETWORK=proje_default ./.oneshot/oneshot shield http://app:3000
+```
+
+Ağ adları: `docker network ls`. Uygulama Linux'ta doğrudan çalışıyorsa ve yalnız `127.0.0.1` dinliyorsa kalkan ona ulaşamaz; `172.17.0.1` adresini dinletin.
 
 ## Ayarlar
 
-Ortam değişkeniyle verilir. Örnek: `SHIELD_MODE=DetectionOnly ./.oneshot/oneshot shield http://localhost:3000`
+`oneshot setup` ile sorularla, ya da komutun başına yazarak değiştirilir. Ayarlar hatırlanır.
 
-| Değişken | Varsayılan | Anlamı |
+| Ayar | Standart | Anlamı |
 |---|---|---|
-| `SHIELD_MODE` | `On` | `DetectionOnly` WAF'ı yalnız kayıt yapar hale getirir; hız sınırı yine çalışır |
+| `SHIELD_MODE` | `On` | `DetectionOnly`: engellemez, yalnız kaydeder. Hız sınırı yine çalışır |
+| `SHIELD_PORT` | `8080` | Ziyaretçinin geldiği port |
 | `SHIELD_BIND` | `127.0.0.1` | Dinlenen adres |
-| `SHIELD_PORT` | `8080` | Dinlenen port |
-| `SHIELD_PARANOIA` | `1` | 1-4 arası. Yükseldikçe daha sıkı olur, yanlış alarm artar |
-| `SHIELD_TRUSTED_PROXY` | `127.0.0.1` | Kalkanın önündeki vekil sunucunun adresi |
+| `SHIELD_LOGIN_RATE` | `10` | Bir adresin dakikadaki giriş denemesi |
+| `SHIELD_CHANNEL` | `lts` | `current`: yeni saldırı kuralları da gelir |
+| `SHIELD_PARANOIA` | `1` | 1-4. Yükseldikçe sıkılaşır, yanlış alarm artar |
+| `SHIELD_NETWORK` | `-` | Uygulamanın Docker ağı |
+| `SHIELD_TRUSTED_PROXY` | `127.0.0.1` | Öndeki HTTPS vekilinin adresi |
 | `SHIELD_REAL_IP_HEADER` | `X-Real-IP` | Vekilin ziyaretçi adresini yazdığı başlık |
 
 ## Canlıya alma
 
-1. `SHIELD_MODE=DetectionOnly` ile başlayın ve birkaç gün kayıtları izleyin.
-2. Yanlış alarm yoksa `On` yapın.
-3. Kalkanın önüne HTTPS veren bir vekil koyun: Caddy, Traefik veya Cloudflare.
-4. `SHIELD_TRUSTED_PROXY` değerini girin. Girmezseniz bütün ziyaretçiler tek adres sayılır ve birlikte sınırlanır.
-5. Uygulamanın kendi portunu internete kapatın, yoksa kalkan atlanır.
+1. `SHIELD_MODE=DetectionOnly` ile başlayın, birkaç gün `oneshot logs shield` çıktısını izleyin.
+2. Yanlış alarmları düzeltin, sonra `SHIELD_MODE=On ./.oneshot/oneshot shield restart`.
+3. Öne HTTPS veren bir vekil koyun (Caddy, Traefik, Cloudflare) ve `SHIELD_TRUSTED_PROXY` değerini girin. Girmezseniz bütün ziyaretçiler tek adres sayılır.
+4. Uygulamanın kendi portunu internete kapatın, yoksa kalkan atlanır.
+
+## Yanlış alarm
+
+Kayıttaki kural numarasını bulun. `.oneshot/shield/custom/rules-before.conf` dosyasında yalnız o kuralı, yalnız o alan için kapatın:
+
+```
+SecRule REQUEST_URI "@beginsWith /blog/kaydet" "id:10100,phase:1,pass,nolog,ctl:ruleRemoveTargetById=941100;ARGS:icerik"
+```
+
+Sonra `shield restart` ve `shield test`. Kendi kurallarınıza 10000-99999 arası numara verin. Güncellemeler `custom` klasörüne dokunmaz.
 
 ## Bilinen sınırlar
 
 - macOS ve Windows'ta Docker Desktop bütün ziyaretçileri tek adres gösterebilir.
-- Çerezlere `SameSite=Lax` yazılır. Başka siteden giriş kullanıyorsanız `shield/limits.conf` dosyasını değiştirin.
-- Bant genişliğini dolduran DDoS saldırısını durdurmaz, bunun için CDN gerekir.
+- Çerezlere `SameSite=Lax` yazılır. Başka siteden giriş kullanıyorsanız `shield/custom/nginx.conf` ile değiştirin.
+- Bant genişliğini dolduran DDoS saldırısı için CDN gerekir.

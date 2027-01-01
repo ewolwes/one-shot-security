@@ -1,0 +1,47 @@
+# Guvenli kurulum ornegi: ayri aglar, kapali portlar, yetkisi kisitli kapsayicilar.
+# Secure setup example: separate networks, closed ports, restricted containers.
+# app imajini kendi uygulamanizla degistirin / replace the app image with your own.
+name: secure-stack
+
+x-hardening: &hardening
+  restart: unless-stopped
+  read_only: true
+  cap_drop: [ALL]
+  security_opt: ["no-new-privileges:true"]
+  pids_limit: 200
+  mem_limit: 512m
+
+services:
+  app:
+    <<: *hardening
+    image: nginxinc/nginx-unprivileged:1.30-alpine
+    tmpfs: [/tmp]
+    networks: [front, data]
+    # "ports:" yok: uygulamaya yalniz kalkan ulasir / no "ports:": only the shield reaches the app
+
+  db:
+    <<: *hardening
+    image: postgres:17-alpine
+    user: postgres
+    tmpfs: [/tmp, "/var/run/postgresql:uid=70,gid=70"]
+    environment:
+      POSTGRES_PASSWORD_FILE: /run/secrets/db_password
+    secrets: [db_password]
+    volumes: [db-data:/var/lib/postgresql/data]
+    networks: [data]
+    healthcheck:
+      test: ["CMD", "pg_isready"]
+      interval: 5s
+      retries: 12
+
+networks:
+  front:
+  data:
+    internal: true # internete cikamaz / no internet access
+
+volumes:
+  db-data:
+
+secrets:
+  db_password:
+    file: ./db_password.txt

@@ -1,0 +1,8 @@
+# SHIELD_NETWORK verilince eklenir: kalkan, uygulamanin Docker agina girer.
+services:
+  waf:
+    networks: [default, app]
+networks:
+  app:
+    external: true
+    name: ${SHIELD_NETWORK}

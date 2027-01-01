@@ -1,0 +1,184 @@
+## scan
+oneshot scan [klasor]
+
+Uc arac ayni anda calisir: gitleaks (parola ve anahtar), osv-scanner (acikli ve zararli
+paket), opengrep (kod hatasi). Klasor verilmezse bulundugunuz klasor taranir.
+
+  oneshot scan .
+  oneshot scan /projeler/site
+
+Cikis kodu: 0 temiz, 1 bulgu var, 2 bir arac calismadi
+## web
+oneshot web https://site [alan-adi]
+
+Yalnizca okur, siteye saldirmaz. Yalniz kendi sitenizde kullanin.
+
+  oneshot web https://www.ornek.com
+  oneshot web https://panel.ornek.com ornek.com
+
+Cikis kodu: 0 tamam, 1 eksik var, 2 siteye ulasilamadi
+## shield
+oneshot shield http://adres:port    baslat (ayarlar kaydedilir)
+oneshot shield test                 calisiyor ve engelliyor mu
+oneshot shield status | logs | restart | stop
+
+Ayarlar (komutun basina yazilir, sonra hatirlanir):
+  SHIELD_CHANNEL=lts|current           lts: az degisir; current: yeni kurallar
+  SHIELD_MODE=On|DetectionOnly        DetectionOnly yalniz kaydeder
+  SHIELD_PORT=8080  SHIELD_BIND=127.0.0.1  SHIELD_PARANOIA=1
+  SHIELD_LOGIN_RATE=10                dakikada giris denemesi
+  SHIELD_NETWORK=ag                   uygulamanin Docker agina gir
+  SHIELD_TRUSTED_PROXY=adres  SHIELD_REAL_IP_HEADER=X-Real-IP
+
+  SHIELD_MODE=DetectionOnly oneshot shield http://localhost:3000
+  SHIELD_MODE=On SHIELD_CHANNEL=current oneshot shield restart
+
+Kendi kurallariniz: shield/custom/ (guncelleme dokunmaz)
+
+Uygulama Docker'daysa (en guvenlisi):
+  SHIELD_NETWORK=proje_default oneshot shield http://app:3000
+Linux'ta uygulama 127.0.0.1 dinliyorsa kalkan ulasamaz; 172.17.0.1 dinletin.
+## backup
+oneshot backup [HEDEF] [klasor]
+
+Ilk calistirmada hedefi hazirlar, yedegi alir ve dogrular. Parola sorulur;
+kaybederseniz yedek acilamaz.
+
+  oneshot backup /mnt/disk/yedek .
+
+Otomatik calistirmak icin: RESTIC_PASSWORD_FILE=/guvenli/yol
+## restore
+oneshot restore HEDEF KLASOR
+
+Son yedegi acar. Klasor bos olmali, uzerine yazilmaz.
+
+  oneshot restore /mnt/disk/yedek geri
+## password
+oneshot password
+
+Parolayi gorunmeden sorar, bilinen sizintilarda arar. Parola internete
+gonderilmez; yalniz ozetinin ilk 5 karakteri gider.
+## update
+oneshot update            yeni surumu goster, sorup guncelle
+oneshot update --check    yalniz bak (1: yeni surum var)
+oneshot update --yes      sormadan guncelle
+
+Araclari ve kalkanin kurallarini birlikte yeniler. Ozet tutmazsa, arac veya
+kalkan calismazsa eski surume kendisi doner. shield/custom/ korunur.
+## autoupdate
+oneshot autoupdate on       her gece 02:00-06:00 arasi guncelle
+oneshot autoupdate status   acik mi
+oneshot autoupdate off      kapat
+
+Varsayilan olarak kapalidir. Linux ve macOS'ta crontab, Windows'ta Gorev
+Zamanlayici kullanir. Kayit: oneshot logs update
+## verify
+oneshot verify
+
+Kurulu araclarin SHA-256 ozetini kurulumdaki kayitla karsilastirir.
+## tool
+oneshot tool ARAC [secenekler]
+
+  oneshot tool gitleaks dir . --redact
+  oneshot tool osv-scanner scan source -r .
+  oneshot tool opengrep scan --config .oneshot/rules .
+  oneshot tool restic -r /mnt/disk/yedek snapshots
+
+Bir aracin butun secenekleri: oneshot tool ARAC --help
+## skills
+oneshot skills [klasor]
+
+SKILL.md destekleyen yapay zeka yardimcilari icin hazir talimatlari kopyalar.
+Klasor verilmezse projenizde .agents/skills kullanilir. Guncelledikten sonra
+yeniden calistirin.
+## gitleaks
+gitleaks: parola ve anahtar arar. "oneshot scan" icinde ve her commit'te calisir.
+
+  oneshot tool gitleaks dir . --redact      dosyalarda ara
+  oneshot tool gitleaks git . --redact      git gecmisinde ara
+
+Yanlis alarm: satirin sonuna  gitleaks:allow  yorumu ekleyin.
+## osv-scanner
+osv-scanner: kullandiginiz paketlerde bilinen acik ve zararli surum arar.
+
+  oneshot tool osv-scanner scan source -r .
+  oneshot tool osv-scanner scan source -r . --format html --output-file rapor.html
+## opengrep
+opengrep: kodda hata kalibi arar.
+
+  oneshot tool opengrep scan --config .oneshot/rules .
+  oneshot tool opengrep scan --config .oneshot/rules --severity ERROR src/
+
+Yanlis alarm: satirin sonuna  nosemgrep  yorumu ekleyin.
+## restic
+restic: sifreli yedek. Kolay yolu: oneshot backup / oneshot restore
+
+  oneshot tool restic -r HEDEF snapshots                 yedekleri listele
+  oneshot tool restic -r HEDEF check --read-data         butun veriyi dogrula
+  oneshot tool restic -r HEDEF restore latest --target geri --include /dosya
+## main
+One Shot Security
+
+  Tarama
+    scan [klasor]              kodu, paketleri ve gizli bilgileri tara
+    web https://site [alan]    sitenin HTTPS, baslik, cerez, e-posta ve DNS ayarlari
+    password                   parola sizdirilmis mi
+
+  Koruma
+    shield http://adres:port   uygulamanin onune WAF ve hiz siniri koy (Docker)
+    fail2ban on|off|status     saldiran adresi yasakla: SSH ve web (Linux sunucu)
+    backup HEDEF [klasor]      sifreli yedek al
+    restore HEDEF KLASOR       son yedegi ac
+
+  Bakim
+    setup                      ayarlari sorularla degistir, parca ekle veya cikar
+    logs [report]              ne oldu, kim engellendi
+    update                     yeni surume gec, sorun cikarsa geri al
+    autoupdate on|off|status   her gun otomatik guncelle
+    verify                     kurulu araclar degismis mi
+    tool ARAC ...              bir araci dogrudan calistir
+    skills [klasor]            yapay zeka yardimcilari icin hazir skill'ler
+    version                    surumu goster
+
+Ayrinti: oneshot help KOMUT  (veya gitleaks, osv-scanner, opengrep, restic)
+English: ONESHOT_LANG=en oneshot help
+## setup
+oneshot setup
+
+Kurulum sorularini yeniden acar. Enter standart degeri birakir.
+Ayarlar .oneshot/settings.conf dosyasinda durur:
+
+  ONESHOT_COMPONENTS      kurulu parcalar
+  ONESHOT_LOG_DAYS        90     kayit saklama suresi (gun)
+  ONESHOT_SYSLOG          no     yes: olaylar sistem gunlugune de gider
+  SCAN_LEVEL              all    error: yalniz kesin gorunen kod hatalari
+  BACKUP_TARGET                  yedek hedefi
+  SHIELD_*                       oneshot help shield
+  F2B_MAXRETRY            5      kac yanlis denemede yasak
+  F2B_FINDTIME            10m    denemeler ne kadar surede sayilir
+  F2B_BANTIME             10m    ilk yasak suresi
+  F2B_ALLOW                      hic yasaklanmayacak adresler
+  F2B_WEB                 no     yes: kalkana saldiranlari da yasakla
+
+Sorusuz kurulum: ./install.sh --yes --with shield,fail2ban
+## logs
+oneshot logs                     son islemler
+oneshot logs report              engellenen ve yasaklanan adresler
+oneshot logs scan                son taramanin ciktisi (web, backup, update ...)
+oneshot logs shield|fail2ban     canli koruma kayitlari
+oneshot logs export DOSYA.tar.gz kayitlari ozetiyle birlikte paketle
+
+Klasor: .oneshot/monitor/logs. Kayitlarda IP adresi bulunur.
+## fail2ban
+oneshot fail2ban on [adres ...]   SSH'yi ve kalkani koru (Debian, Ubuntu; sudo)
+oneshot fail2ban test             yasak gercekten isliyor mu
+oneshot fail2ban status           kimler yasakli
+oneshot fail2ban unban ADRES      yasagi kaldir
+oneshot fail2ban off              ayarimizi kaldir
+
+SSH: 10 dakikada 5 yanlis deneme. Web: 10 dakikada 10 engellenen istek.
+Yasak 10 dakika baslar, tekrarlayanda 1 haftaya kadar uzar.
+Degistirmek icin: oneshot setup, ya da
+  F2B_MAXRETRY=3 F2B_BANTIME=1h oneshot fail2ban on
+Bagli oldugunuz adres yasaklanmaz. Disarida kalirsaniz sunucu konsolundan
+"fail2ban unban" calistirin.

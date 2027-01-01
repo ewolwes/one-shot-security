@@ -1,3 +1,6 @@
 bin/
-shield/.env
-shield/certs/
+.bin-old/
+settings.conf
+settings.conf.new
+shield/custom/
+monitor/logs/

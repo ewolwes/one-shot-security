@@ -1,0 +1,2 @@
+# Komutlar "cmd_$c" ile dolayli cagrilir; degiskenler lib/ dosyalari arasinda paylasilir.
+disable=SC2317,SC2329,SC2034

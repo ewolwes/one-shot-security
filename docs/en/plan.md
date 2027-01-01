@@ -10,12 +10,13 @@
 | Gitleaks | 8.30.1 | Finds passwords and keys in files and git history | [gitleaks/gitleaks](https://github.com/gitleaks/gitleaks) | MIT |
 | OSV-Scanner | 2.8.1 | Finds vulnerable and malicious packages | [google/osv-scanner](https://github.com/google/osv-scanner) | Apache-2.0 |
 | restic | 0.20.0 | Makes and verifies encrypted backups | [restic/restic](https://github.com/restic/restic) | BSD-2-Clause |
-| OWASP CRS, ModSecurity (nginx) | 4.25.3 LTS | Filters attack requests in production, limits rates | [coreruleset/modsecurity-crs-docker](https://github.com/coreruleset/modsecurity-crs-docker) | Apache-2.0 |
+| OWASP CRS, ModSecurity (nginx) | 4.25.3 LTS, 4.32.0 | Filters attack requests in production, limits rates | [coreruleset/modsecurity-crs-docker](https://github.com/coreruleset/modsecurity-crs-docker) | Apache-2.0 |
+| fail2ban | Debian / Ubuntu package | Bans attacking addresses (SSH and web) | [fail2ban/fail2ban](https://github.com/fail2ban/fail2ban) | GPL-2.0 |
 
 ## 2. Selection rules
 
 - Only the publisher's own GitHub release or official Docker image is used.
-- Version and SHA-256 are pinned in `tools.lock`. The Docker image is pinned by digest.
+- Version and SHA-256 are pinned in `tools.lock` and `shield/images.lock`. fail2ban is the signed package of the distribution.
 - New releases wait at least 7 days, because compromised releases are often noticed in the first days.
 
 Left out:
@@ -31,13 +32,8 @@ Left out:
 | Opengrep hash matches the GitHub release record | Done |
 | Opengrep release signature and restic GPG signature (`tests/upstream.sh`) | Passed |
 | ClamAV virus scan | Clean |
-| Linux x64 and ARM, macOS Intel and Apple, Windows (`tests/run.sh`) | 32/32 passed |
-| Shield with Docker (`tests/shield.sh`) | 21/21 passed |
+| Install, scan, logs, backup, update: Linux, macOS, Windows (`tests/run.sh`) | Passed |
+| Shield with Docker (`tests/shield.sh`) | Passed |
+| fail2ban: Debian 12, Debian 13, Ubuntu 24.04 (`tests/fail2ban.sh`) | Passed |
 
-These tests run on GitHub Actions after every code change and every Monday.
-
-## 4. Updating versions
-
-1. The new release must be at least 7 days old and its security advisories checked.
-2. Change the version, URL and hash in `tools.lock`. If the checksum file name changed, update `tests/upstream.sh` too.
-3. No new version is published until all tests pass.
+These tests run on GitHub Actions after every code change and every Monday. Nothing is released until all of them pass. Version updates: [Updates](updates.md)

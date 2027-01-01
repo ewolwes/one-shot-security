@@ -2,43 +2,45 @@
 
 [Türkçe](../tr/kullanim.md) | **English**
 
-![Commands and what they do](../img/commands-en.png)
+![Commands](../img/commands-en.png)
 
-On Windows, type `.oneshot\oneshot.cmd` instead of `./.oneshot/oneshot`.
+Every command starts with `./.oneshot/oneshot`, on Windows with `.oneshot\oneshot.cmd`.
 
 | Command | What it does |
 |---|---|
-| `./.oneshot/oneshot scan .` | Looks for code flaws, vulnerable packages and secrets |
-| `./.oneshot/oneshot web https://example.com` | Checks HTTPS, headers, cookies, email and DNS settings |
-| `./.oneshot/oneshot shield http://localhost:3000` | Puts the [shield](shield.md) in front of your app |
-| `./.oneshot/oneshot shield stop` | Stops the shield |
-| `./.oneshot/oneshot backup /mnt/disk/backup .` | Makes and verifies an encrypted backup |
-| `./.oneshot/oneshot restore /mnt/disk/backup restored` | Unpacks the latest backup into an empty folder |
-| `./.oneshot/oneshot password` | Checks a password against known leaks |
-| `./.oneshot/oneshot verify` | Checks whether the installed tools were altered |
+| `scan .` | Looks for code flaws, vulnerable packages and secrets |
+| `web https://example.com` | Checks HTTPS, headers, cookies, email and DNS settings |
+| `password` | Checks a password against known leaks |
+| `shield http://localhost:3000` | Puts the [shield](shield.md) in front of your app |
+| `shield test` | Is the shield running and blocking |
+| `fail2ban on` | [Bans attacking addresses](fail2ban.md) |
+| `backup /mnt/disk/backup .` | Makes and verifies an encrypted backup |
+| `restore /mnt/disk/backup restored` | Unpacks the latest backup into an empty folder |
+| `setup` | Changes settings with questions |
+| `logs report` | [Who was blocked](logs.md) |
+| `update` | [Moves to the new version](updates.md) |
+| `verify` | Checks whether the installed tools were altered |
+| `tool gitleaks dir .` | Runs one tool directly |
+| `help scan` | Short help with examples |
 
 > [!WARNING]
 > Use `web` only on your own site. If you lose the backup password, the backup cannot be opened.
 
-## Reading the output
+## Language
 
-| Output | Meaning |
-|---|---|
-| `[TEMIZ]` | Clean |
-| `[BULGU]` | Something was found |
-| `[ATLANDI]` | Skipped, nothing to scan |
-| `[HATA]` | A tool failed, the result is incomplete |
-| `[OK]` / `[EKSIK]` | Setting is in place / missing |
-
-Lines in the `OZET` (summary) block, in order: secrets in files, secrets in git history, vulnerable or malicious packages, code flaws.
+The language chosen at setup is used. For one command: `ONESHOT_LANG=en ./.oneshot/oneshot scan .`
 
 ## Exit codes
 
 | Code | Meaning |
 |---|---|
-| 0 | Clean |
+| 0 | Clean or done |
 | 1 | Findings |
 | 2 | A tool failed, the result is incomplete |
+
+## False alarms
+
+Check the finding. If it really is wrong, add a comment to that line: `gitleaks:allow` for secrets, `nosemgrep` for code flaws.
 
 ## Automatic scans on GitHub
 

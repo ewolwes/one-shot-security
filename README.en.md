@@ -2,39 +2,50 @@
 
 [Türkçe](README.md) | **English**
 
-A free, open source security toolkit that installs into your project with one command. It scans your code, audits your site, puts a shield in front of your app and makes backups.
+A free, open source security toolkit that installs into your project with one command. It scans your code, audits your site, filters live attacks, bans attackers, makes backups and updates itself.
 
 ## Quick start
 
-On Linux and macOS, in your project folder:
+In your project folder:
 
 ```bash
-git clone --depth 1 --branch v1.0.0 https://github.com/ewolwes/one-shot-security.git .oneshot
+git clone --depth 1 --branch v1.1.0 https://github.com/ewolwes/one-shot-security.git .oneshot
 ./.oneshot/install.sh
-./.oneshot/oneshot scan .
 ```
 
-On Windows, install [Git for Windows](https://git-scm.com/download/win) first. Run the same `git clone` command, then double-click `install.cmd` in the `.oneshot` folder.
+On Windows, install [Git for Windows](https://git-scm.com/download/win) first. Instead of the second line, double-click `install.cmd` in the `.oneshot` folder.
 
-No admin rights needed. Everything stays in the `.oneshot` folder. Details: [Installation](docs/en/install.md)
+Setup asks for your language, lets you choose the parts and asks only the settings that matter. Enter keeps the standard value.
 
-> [!NOTE]
-> Command output is currently in Turkish. The [usage guide](docs/en/usage.md) explains every result in English.
+![Setup](docs/img/install-demo-en.svg)
 
-## What it does
+## What it protects, and when
 
-![Commands and what they do](docs/img/commands-en.png)
-
-If a tool fails to run, the result is never reported as clean. It is shown as `[HATA]` (error).
-
-## What covers which attack
-
-![24 attacks and the command that covers each](docs/img/map-en.png)
+![Overview](docs/img/overview-en.png)
 
 > [!IMPORTANT]
 > No toolkit makes a project impossible to attack. This one reduces risk. Remaining risk for each attack: [Attack table](docs/en/attacks.md)
 
-## Tools
+## Commands
+
+![Commands](docs/img/commands-en.png)
+
+```bash
+./.oneshot/oneshot scan .                         # scan code, packages and secrets
+./.oneshot/oneshot web https://example.com        # audit site settings
+./.oneshot/oneshot shield http://localhost:3000   # shield against SQL Injection and XSS
+./.oneshot/oneshot fail2ban on                    # ban attacking addresses
+./.oneshot/oneshot logs report                    # who was blocked
+./.oneshot/oneshot help                           # short help with examples
+```
+
+On Windows, type `.oneshot\oneshot.cmd` instead of `./.oneshot/oneshot`.
+
+## What covers which attack
+
+![25 attacks](docs/img/map-en.png)
+
+## Tools and versions
 
 | Tool | Version | Job | Official repo | License |
 |---|---|---|---|---|
@@ -42,38 +53,44 @@ If a tool fails to run, the result is never reported as clean. It is shown as `[
 | Gitleaks | 8.30.1 | Finds passwords and keys in files and git history | [gitleaks/gitleaks](https://github.com/gitleaks/gitleaks) | MIT |
 | OSV-Scanner | 2.8.1 | Finds vulnerable and malicious packages | [google/osv-scanner](https://github.com/google/osv-scanner) | Apache-2.0 |
 | restic | 0.20.0 | Makes and verifies encrypted backups | [restic/restic](https://github.com/restic/restic) | BSD-2-Clause |
-| OWASP CRS, ModSecurity (nginx) | 4.25.3 LTS | Filters attack requests in production, limits rates | [coreruleset/modsecurity-crs-docker](https://github.com/coreruleset/modsecurity-crs-docker) | Apache-2.0 |
+| OWASP CRS, ModSecurity (nginx) | 4.25.3 LTS, 4.32.0 | Filters attack requests in production, limits rates | [coreruleset/modsecurity-crs-docker](https://github.com/coreruleset/modsecurity-crs-docker) | Apache-2.0 |
+| fail2ban | Debian / Ubuntu package | Bans attacking addresses (SSH and web) | [fail2ban/fail2ban](https://github.com/fail2ban/fail2ban) | GPL-2.0 |
 
-The installer downloads the first four. The fifth is a Docker image, downloaded only when you run `oneshot shield`. How they were chosen: [Plan and tool selection](docs/en/plan.md)
+Everything is downloaded from the publisher's own source. A tool whose SHA-256 does not match is not installed. fail2ban is the tested system package of your distribution.
 
-## Why the install is safe
+## Example of a secure system
 
-![How installation works](docs/img/install-en.png)
+![Secure system](docs/img/secure-en.png)
+
+Separate Docker networks, closed ports and server settings, step by step: [Secure system guide](docs/en/secure-system.md). Working example: [examples/secure-stack](examples/secure-stack/compose.yaml)
 
 ## Documentation
 
 | Document | Contents |
 |---|---|
-| [Installation](docs/en/install.md) | Requirements, options, removal |
-| [Usage](docs/en/usage.md) | Commands, exit codes, automatic scans on GitHub |
-| [Shield](docs/en/shield.md) | WAF settings and going live |
-| [Attack table](docs/en/attacks.md) | 24 attacks, what is done, remaining risk |
+| [Installation](docs/en/install.md) | Questions, unattended install, removal |
+| [Usage](docs/en/usage.md) | All commands and exit codes |
+| [Secure system guide](docs/en/secure-system.md) | Docker networks, server, OWASP Top 10: step by step |
+| [Shield](docs/en/shield.md) | WAF settings, false alarms, your own rules |
+| [fail2ban](docs/en/fail2ban.md) | Ban settings, what to do if locked out |
+| [Logs](docs/en/logs.md) | Logging procedure for each tool, incident steps |
+| [Updates](docs/en/updates.md) | Tools, WAF rules, when a new attack appears |
+| [Ready-made skills](docs/en/skills.md) | Let your AI assistant do the work |
+| [Attack table](docs/en/attacks.md) | 25 attacks, what is done, remaining risk |
 | [Checklist](docs/en/checklist.md) | Attacks no program can stop |
-| [Plan and tool selection](docs/en/plan.md) | Tools, verification, version updates |
+| [Tool selection](docs/en/plan.md) | Versions, verification, tests |
 
 ## Test status
 
-| Part | Status |
+These run on GitHub Actions after every code change and every Monday:
+
+| Test | Environment |
 |---|---|
-| Linux (x64, ARM), macOS (Intel, Apple), Windows | 32 of 32 tests passed |
-| Shield with Docker (Linux x64) | 21 of 21 tests passed |
-| Files match the publisher's records, signatures valid | Passed |
-| ClamAV virus scan | Clean |
-
-Last run: 2 January 2027, GitHub Actions.
-
-You can run the tests yourself: `tests/run.sh` and `tests/shield.sh`.
+| Install, scan, logs, backup, update, questions | Linux x64, Linux ARM, macOS Intel, macOS Apple, Windows |
+| Shield: real attack requests, speed, rollback, example Docker networks | Docker, Linux |
+| fail2ban: real SSH attack, lockout, forged logs | Debian 12, Debian 13, Ubuntu 24.04 |
+| Publisher hashes, signatures, ClamAV virus scan | Linux |
 
 ## Contributing and license
 
-Report vulnerabilities: [SECURITY.md](SECURITY.md). License: [MIT](LICENSE). Tools are downloaded under their own licenses.
+Report vulnerabilities: [SECURITY.md](SECURITY.md). Changes: [CHANGELOG.md](CHANGELOG.md). License: [MIT](LICENSE). Tools are downloaded under their own licenses.

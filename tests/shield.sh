@@ -1,52 +1,86 @@
 #!/usr/bin/env bash
-# Kalkani gercek kapsayiciyla dener. Yalnizca kendi makinenizdeki sahte uygulamaya istek atar.
+# Kalkani gercek kapsayiciyla dener. Yalnizca bu makinedeki sahte uygulamaya istek atar.
+# shellcheck disable=SC2086
 set -uo pipefail
-ROOT="$(cd "$(dirname "$0")/.." && pwd)"
-U="http://127.0.0.1:${SHIELD_PORT:-8080}"
-pass=0; fail=0
-check() { if [ "$2" = "$3" ]; then pass=$((pass+1)); printf 'ok    %s\n' "$1"
-  else fail=$((fail+1)); printf 'HATA  %s (beklenen %s, gelen %s)\n' "$1" "$2" "$3"; fi; }
+rc=0
+# shellcheck source=/dev/null
+. "$(dirname "$0")/helper.sh"
+U=http://127.0.0.1:8080
 code() { curl -s -o /dev/null -w '%{http_code}' --max-time 20 "$@"; }
+SQLI="id=1' OR '1'='1' UNION SELECT user,pass FROM users-- -"
 
+REPO="$T/yayin"; git init -q "$REPO"; copy_kit "$REPO"; release 90.0.0
+K="$T/kit"; git clone -q --branch v90.0.0 "$REPO" "$K" 2>/dev/null
 python3 "$ROOT/tests/backend.py" & app=$!
-trap 'kill $app; "$ROOT/oneshot" shield stop >/dev/null 2>&1' EXIT
+trap 'kill $app; "$K/oneshot" shield stop >/dev/null 2>&1; docker compose -f "$T/ornek/compose.yaml" down -v >/dev/null 2>&1; rm -rf "$T"' EXIT
 for _ in $(seq 1 50); do curl -s -o /dev/null http://127.0.0.1:9000/ && break; sleep 0.2; done
-if ! "$ROOT/oneshot" shield http://localhost:9000; then
-  BACKEND=x docker compose -f "$ROOT/shield/compose.yaml" logs | tail -n 60; exit 1
-fi
+
+export SHIELD_BACKEND=http://localhost:9000
+run "$K/install.sh" --yes --with shield --without opengrep,osv-scanner,restic; check "tek komutla kalkan" 0 $rc
+unset SHIELD_BACKEND
+run "$K/oneshot" shield test; check "shield test komutu" 0 $rc
 
 check "normal sayfa" 200 "$(code "$U/")"
 check "Turkce arama" 200 "$(code -G --data-urlencode 'q=Çalışma masası ölçüleri ve fiyatı' "$U/ara")"
 check "kesme isaretli ad" 200 "$(code -G --data-urlencode "q=O'Brien" "$U/ara")"
 check "JSON kayit" 200 "$(code -H 'Content-Type: application/json' -d '{"ad":"Ayşe","adet":3}' "$U/api/siparis")"
-check "PUT" 200 "$(code -X PUT -H 'Content-Type: application/json' -d '{"adet":4}' "$U/api/siparis/7")"
-check "DELETE" 200 "$(code -X DELETE "$U/api/siparis/7")"
+check "PUT ve DELETE" "200 200" "$(code -X PUT -H 'Content-Type: application/json' -d '{"adet":4}' "$U/api/siparis/7") $(code -X DELETE "$U/api/siparis/7")"
+check "SQL injection" 403 "$(code -G --data-urlencode "$SQLI" "$U/")"
+check "SQL injection (POST)" 403 "$(code --data-urlencode "ad=x'; DROP TABLE users;-- -" "$U/kayit")"
+check "XSS" 403 "$(code -G --data-urlencode 'q=<script>alert(document.cookie)</script>' "$U/")"
+check "komut enjeksiyonu" 403 "$(code -G --data-urlencode 'host=127.0.0.1; cat /etc/passwd' "$U/")"
+check "dosya okuma" 403 "$(code -G --data-urlencode 'f=../../../../etc/passwd' "$U/")"
 
-check "SQL injection engellendi" 403 "$(code -G --data-urlencode "id=1' OR '1'='1' UNION SELECT user,pass FROM users-- -" "$U/")"
-check "SQL injection (POST) engellendi" 403 "$(code --data-urlencode "ad=x'; DROP TABLE users;-- -" "$U/kayit")"
-check "XSS engellendi" 403 "$(code -G --data-urlencode 'q=<script>alert(document.cookie)</script>' "$U/")"
-check "komut enjeksiyonu engellendi" 403 "$(code -G --data-urlencode 'host=127.0.0.1; cat /etc/passwd' "$U/")"
-check "dosya okuma engellendi" 403 "$(code -G --data-urlencode 'f=../../../../etc/passwd' "$U/")"
-
-h="$(curl -s -D - -o /dev/null "$U/" | tr -d '\r')"
-sid="$(printf '%s\n' "$h" | grep -i 'set-cookie: sid=' | tr '[:upper:]' '[:lower:]')"
-x="$(printf '%s\n' "$h" | grep -i 'set-cookie: XSRF' | tr '[:upper:]' '[:lower:]')"
-for f in secure httponly samesite=lax; do
-  check "oturum cerezi $f" 1 "$(printf '%s' "$sid" | grep -c "$f")"; done
-check "CSRF cerezi okunabilir kaldi" 0 "$(printf '%s' "$x" | grep -c httponly)"
-check "nosniff basligi" 1 "$(printf '%s\n' "$h" | grep -ci '^x-content-type-options: nosniff')"
+h="$(curl -s -D - -o /dev/null "$U/" | tr -d '\r' | tr '[:upper:]' '[:lower:]')"
+check "oturum cerezi korunuyor" 1 "$(grep 'set-cookie: sid=' <<< "$h" | grep secure | grep httponly | grep -c samesite=lax)"
+check "CSRF cerezi okunabilir kaldi" 0 "$(grep 'set-cookie: xsrf' <<< "$h" | grep -c httponly)"
+check "nosniff basligi" 1 "$(grep -c '^x-content-type-options: nosniff' <<< "$h")"
 
 sleep 5
 n=0; for i in $(seq 1 20); do
-  [ "$(code -H "X-Real-IP: 203.0.113.$i" -H "X-Forwarded-For: 203.0.113.$i" -d "user=u$i&password=cokgizli$i" "$U/login")" = 429 ] && n=$((n+1)); done
-check "parola denemeleri sinirlandi, sahte IP basligi ise yaramadi ($n/20)" evet "$([ "$n" -ge 12 ] && echo evet || echo hayir)"
+  [ "$(code -H "X-Real-IP: 203.0.113.$i" -d "user=u$i&password=cokgizli$i" "$U/login?anahtar=cokgizli")" = 429 ] && n=$((n + 1)); done
+check "parola denemeleri sinirli, sahte adres basligi ise yaramaz ($n/20)" evet "$([ "$n" -ge 12 ] && echo evet)"
 check "giris siniri diger sayfalari etkilemez" 200 "$(code "$U/")"
 n="$(seq 1 400 | xargs -P 40 -I{} curl -s -o /dev/null -w '%{http_code}\n' "$U/?i={}" | grep -c 429)"
-check "istek seli sinirlandi ($n/400)" evet "$([ "$n" -ge 200 ] && echo evet || echo hayir)"
-sleep 6
-check "sel bitince site acik" 200 "$(code "$U/")"
-logs="$(BACKEND=x docker compose -f "$ROOT/shield/compose.yaml" logs 2>&1)"
-check "gunlukte parola yok" 0 "$(printf '%s' "$logs" | grep -c cokgizli)"
+check "istek seli sinirli ($n/400)" evet "$([ "$n" -ge 200 ] && echo evet)"
+sleep 6; check "sel bitince site acik" 200 "$(code "$U/")"
 
-printf '\n%s gecti, %s kaldi\n' "$pass" "$fail"
-[ "$fail" = 0 ]
+# --- hiz: kalkanin istek basina ekledigi sure (10 ms araliklarla 50 istek)
+sure() { for _ in $(seq 1 50); do curl -s -o /dev/null -w '%{time_total}\n' "$1/"; sleep 0.06; done | sort -n | sed -n 25p; }
+d="$(sure http://127.0.0.1:9000)"; s="$(sure "$U")"
+ms="$(awk -v a="$d" -v b="$s" 'BEGIN{printf "%.1f", (b-a)*1000}')"
+check "kalkan istek basina 20 ms'den az ekler ($ms ms)" evet "$(awk -v m="$ms" 'BEGIN{if (m<20) print "evet"}')"
+
+# --- kayitlar
+L="$K/monitor/logs/shield"
+check "erisim kaydi gecerli JSON, adres sorgusu yazilmaz" "true 0" "$(tail -n 1 "$L/access.json" | jq -r 'has("client")') $(grep -c anahtar "$L/access.json")"
+check "kayitta istek govdesi (parola) yok" 0 "$(grep -rlE 'cokgizli[0-9]' "$L" | wc -l | tr -d ' ')"
+run "$K/oneshot" logs report; check "rapor engellenen adresi gosterir" var "$(has '[0-9] 1[0-9.]*$')"
+docker run --rm -v "$L:/l:ro" -v "$K/monitor/fail2ban:/f:ro" debian:13 sh -c 'apt-get update -qq && apt-get install -y -qq fail2ban >/dev/null 2>&1; fail2ban-regex /l/error.log /f/web-filter.conf' > "$T/out" 2>&1
+n="$(sed -nE 's/^Failregex: ([0-9]+) total.*/\1/p' "$T/out")"; check "fail2ban kalkanin kaydini okuyor (${n:-0} satir)" evet "$([ "${n:-0}" -ge 15 ] && echo evet)"
+head -c 21000000 /dev/zero | tr '\0' 'x' >> "$L/access.json"; sleep 35
+check "buyuyen kayit donduruldu" evet "$([ -s "$L/access.json.1" ] && [ "$(wc -c < "$L/access.json")" -lt 1000000 ] && echo evet)"
+
+# --- kendi kurali, kanal, guncelleme
+printf 'SecRule REQUEST_URI "@beginsWith /eski-eklenti/" "id:10001,phase:1,deny,status:403,log,msg:Gecici-koruma"\n' > "$K/shield/custom/rules-before.conf"
+run "$K/oneshot" shield restart; check "ozel kural" "0 403 200" "$rc $(code "$U/eski-eklenti/a") $(code "$U/")"
+SHIELD_CHANNEL=current run "$K/oneshot" shield restart
+check "yeni kural kanali" "0 403 200" "$rc $(code -G --data-urlencode "$SQLI" "$U/") $(code -G --data-urlencode 'q=Çalışma masası ölçüleri' "$U/ara")"
+check "kanal hatirlandi" 1 "$(grep -c '^SHIELD_CHANNEL=current$' "$K/settings.conf")"
+release 90.1.0; run "$K/oneshot" update --yes; check "kalkan acikken guncelleme" "0 403" "$rc $(code "$U/eski-eklenti/a")"
+printf 'bozuk_ayar;\n' >> "$REPO/shield/limits.conf"; release 90.2.0
+run "$K/oneshot" update --yes; check "kalkani bozan surum geri alinir" "2 90.1.0" "$rc $(cat "$K/VERSION")"
+check "geri donuste site ve koruma acik" "200 403" "$(code "$U/") $(code -G --data-urlencode "$SQLI" "$U/")"
+SHIELD_MODE=DetectionOnly run "$K/oneshot" shield restart; check "izleme modu engellemez" 200 "$(code -G --data-urlencode "$SQLI" "$U/")"
+
+# --- ornek guvenli kurulum (examples/secure-stack): kalkan uygulamanin Docker agina girer
+cp -R "$ROOT/examples/secure-stack" "$T/ornek"; echo "test-$RANDOM" > "$T/ornek/db_password.txt"; chmod 644 "$T/ornek/db_password.txt"
+ornek() { docker compose -f "$T/ornek/compose.yaml" "$@"; }
+run ornek up -d --wait; check "ornek kurulum basliyor" 0 $rc
+check "ornek hicbir port acmaz" 0 "$(ornek ps --format '{{.Ports}}' | grep -c -- '->')"
+ornek exec -T app nc -z -w 3 db 5432; check "uygulama veritabanina ulasir" 0 $?
+ornek exec -T db wget -q -T 4 -O /dev/null http://example.com 2>/dev/null; check "veritabani internete cikamaz" 1 $?
+SHIELD_MODE=On SHIELD_NETWORK=secure-stack_front run "$K/oneshot" shield http://app:8080
+check "kalkan Docker agindaki uygulamayi korur" "0 200 403" "$rc $(code "$U/") $(code -G --data-urlencode "$SQLI" "$U/")"
+run "$K/install.sh" --uninstall; check "kaldirma" "0 000" "$rc $(code "$U/")"
+finish

@@ -1,0 +1,70 @@
+# Her sali yeni arac ve kural surumlerini arar, butun testleri calistirir,
+# hepsi gecerse birlestirme istegi (PR) acar. Birlestirmeyi bir insan yapar.
+name: guncelle
+on:
+  schedule:
+    - cron: "23 4 * * 2"
+  workflow_dispatch:
+    inputs:
+      min_age:
+        description: "En az kac gunluk surum alinsin (acil guvenlik duzeltmesi icin 0)"
+        default: "7"
+permissions:
+  contents: read
+jobs:
+  ara:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      contents: write
+    outputs:
+      dal: ${{ steps.ara.outputs.dal }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - id: ara
+        env:
+          GH_TOKEN: ${{ github.token }}
+          MIN_AGE: ${{ inputs.min_age || '7' }}
+        run: |
+          python3 tools/bump.py --min-age "$MIN_AGE" | tee -a "$GITHUB_STEP_SUMMARY"
+          if git diff --quiet; then exit 0; fi
+          v="$(cat VERSION)"; dal="guncelleme/v$v"
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git checkout -q -b "$dal"; git commit -qam "v$v: arac ve kural guncellemesi / tool and rule update"
+          git push --force origin "$dal"
+          echo "dal=$dal" >> "$GITHUB_OUTPUT"
+  dene:
+    needs: ara
+    if: needs.ara.outputs.dal != ''
+    permissions:
+      contents: write
+    uses: ./.github/workflows/test.yml
+    with:
+      ref: ${{ needs.ara.outputs.dal }}
+  istek:
+    needs: [ara, dene]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      pull-requests: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with: {persist-credentials: false, ref: "${{ needs.ara.outputs.dal }}"}
+      - env:
+          GH_TOKEN: ${{ github.token }}
+          DAL: ${{ needs.ara.outputs.dal }}
+        run: |
+          v="$(cat VERSION)"
+          {
+            awk -v h="## $v" '$0==h{on=1; next} /^## /{on=0} on' CHANGELOG.md
+            echo "Butun testler gecti: $GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID"
+            echo
+            echo "Notlara ve duyurulara bakip birlestirin. Birlestirince surum kendiliginden yayimlanir."
+          } > "$RUNNER_TEMP/pr.md"
+          if [ -n "$(gh pr list --head "$DAL" --state open --json number --jq '.[].number')" ]; then
+            gh pr edit "$DAL" --body-file "$RUNNER_TEMP/pr.md"
+          else
+            gh pr create --base main --head "$DAL" --title "v$v: arac ve kural guncellemesi" --body-file "$RUNNER_TEMP/pr.md"
+          fi

@@ -1,25 +1,68 @@
-# OWASP CRS (ModSecurity) + hiz siniri. Resmi imaj, ozet (digest) ile sabit.
+# OWASP CRS (ModSecurity) + hiz siniri. Imajlar images.lock icinde; "oneshot shield" ile baslatin.
 name: one-shot-shield
 services:
   waf:
-    image: owasp/modsecurity-crs:4.25.3-nginx-202612220412-lts@sha256:c304e1dcd7f64a910090df174f05cac7db7ecdd53d7571d4d59589353f8e3f0f
+    image: ${SHIELD_IMAGE:?oneshot shield}
     restart: unless-stopped
+    depends_on: [logrotate]
     environment:
-      BACKEND: ${BACKEND:?uygulama adresi gerekli}
-      MODSEC_RULE_ENGINE: ${SHIELD_MODE:-On}
-      BLOCKING_PARANOIA: ${SHIELD_PARANOIA:-1}
+      BACKEND: ${BACKEND:?oneshot shield}
+      MODSEC_RULE_ENGINE: ${SHIELD_MODE}
+      BLOCKING_PARANOIA: ${SHIELD_PARANOIA}
       ALLOWED_METHODS: GET HEAD POST OPTIONS PUT PATCH DELETE
-      # Yanlizca onunuzdeki guvenilir vekilin adresi. Bos birakirsaniz istemci basligina guvenilmez.
-      SET_REAL_IP_FROM: ${SHIELD_TRUSTED_PROXY:-127.0.0.1}
-      REAL_IP_HEADER: ${SHIELD_REAL_IP_HEADER:-X-Real-IP}
+      # Yalnizca onunuzdeki guvenilir vekilin adresi; baskasinin basligina guvenilmez.
+      SET_REAL_IP_FROM: ${SHIELD_TRUSTED_PROXY}
+      REAL_IP_HEADER: ${SHIELD_REAL_IP_HEADER}
+      SHIELD_LOGIN_RATE: ${SHIELD_LOGIN_RATE}
+      # Loglar monitor/logs/shield altinda. Erisim kaydi limits.conf'ta tanimli.
+      ACCESSLOG: /dev/null
+      ERRORLOG: /var/log/oneshot/error.log
+      MODSEC_AUDIT_LOG: /var/log/oneshot/audit.json
       # Gunluge istek govdesi (parolalar) yazilmaz.
       MODSEC_AUDIT_LOG_PARTS: AHZ
     ports:
-      - "${SHIELD_BIND:-127.0.0.1}:${SHIELD_PORT:-8080}:8080"
+      - "${SHIELD_BIND}:${SHIELD_PORT}:8080"
     extra_hosts:
       - "host.docker.internal:host-gateway"
     volumes:
+      - ../monitor/logs/shield:/var/log/oneshot
       - ./limits.conf:/etc/nginx/templates/conf.d/one-shot-limits.conf.template:ro
+      # Kullanicinin kendi ayarlari. Adi once geldigi icin limits.conf'tan once okunur.
+      - ./custom/nginx.conf:/etc/nginx/templates/conf.d/one-shot-custom.conf.template:ro
+      - ./custom/rules-before.conf:/etc/modsecurity.d/owasp-crs/rules/REQUEST-900-EXCLUSION-RULES-BEFORE-CRS.conf:ro
+      - ./custom/rules-after.conf:/etc/modsecurity.d/owasp-crs/rules/RESPONSE-999-EXCLUSION-RULES-AFTER-CRS.conf:ro
+    logging: &docker-log
+      driver: json-file
+      options: {max-size: 5m, max-file: "2"}
+    security_opt:
+      - no-new-privileges:true
+    cap_drop:
+      - ALL
+  # Ayni imaj, aga kapali: her dosya 20 MB olunca doner, 5 eski kopya kalir. Disk dolmaz.
+  logrotate:
+    image: ${SHIELD_IMAGE:?oneshot shield}
+    restart: unless-stopped
+    network_mode: none
+    entrypoint: ["/bin/sh", "-c"]
+    command:
+      - |
+        cd /var/log/oneshot || exit 1
+        while :; do
+          for f in error.log access.json audit.json; do
+            [ -f $$f ] && [ $$(wc -c < $$f) -gt 20000000 ] || continue
+            for i in 4 3 2 1; do [ ! -f $$f.$$i ] || mv -f $$f.$$i $$f.$$((i + 1)); done
+            cp $$f $$f.1 && : > $$f
+          done
+          sleep 30
+        done
+    stop_signal: SIGKILL
+    # Kapali olursa bazi Compose surumlerinde "up --wait" hata verir.
+    healthcheck:
+      test: ["CMD", "test", "-w", "/var/log/oneshot"]
+      interval: 10s
+    volumes:
+      - ../monitor/logs/shield:/var/log/oneshot
+    logging: *docker-log
     security_opt:
       - no-new-privileges:true
     cap_drop:
