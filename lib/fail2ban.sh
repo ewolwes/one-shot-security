@@ -30,9 +30,9 @@ f2b_wait() { # jail
 }
 
 f2b_on() {
-  local allow ports="" ip ssh=0 web=0 f
+  local allow ports="" ip ssh=0 web=0 f client="${SSH_CONNECTION:-}"
   # SSH ile bagli olan kisi kendini disarida birakmasin.
-  for ip in "$@" "${SSH_CONNECTION%% *}"; do
+  for ip in "$@" "${client%% *}"; do
     [ -n "$ip" ] || continue
     valid_ip "$ip" || die "$(T "gecersiz adres" "invalid address"): $ip"
     case " ${F2B_ALLOW//,/ } " in *" $ip "*) ;; *) F2B_ALLOW="${F2B_ALLOW:+$F2B_ALLOW,}$ip" ;; esac

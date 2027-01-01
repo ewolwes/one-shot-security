@@ -12,6 +12,6 @@ jobs:
         with:
           fetch-depth: 0
           persist-credentials: false
-      - run: git clone --depth 1 --branch v1.0.0 https://github.com/ewolwes/one-shot-security.git .oneshot
+      - run: git clone --depth 1 --branch v1.1.0 https://github.com/ewolwes/one-shot-security.git .oneshot
       - run: ./.oneshot/install.sh --no-hook
       - run: ./.oneshot/oneshot scan .

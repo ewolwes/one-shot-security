@@ -2,7 +2,7 @@
 
 **Türkçe** | [English](../en/attacks.md)
 
-![24 saldırı](../img/map-tr.png)
+![25 saldırı](../img/map-tr.png)
 
 Tarama bulur, siz düzeltirsiniz. `shield` satırları [kalkan](kalkan.md) açıkken geçerlidir.
 
@@ -29,8 +29,9 @@ Tarama bulur, siz düzeltirsiniz. `shield` satırları [kalkan](kalkan.md) açı
 | Ransomware | `backup` şifreli ve doğrulanmış yedek alır, kontrol listesi | Bulaşmayı önlemez, geri dönmeyi sağlar |
 | Trojan | `scan` bilinen zararlı paketleri bulur, kontrol listesi | Yeni çıkan zararlıyı tanımaz |
 | Keylogger | Kontrol listesi | Antivirüs ve iki adımlı giriş gerekir |
-| Brute Force | `shield` girişi dakikada 10 denemeyle sınırlar, `scan` zayıf parola özetini arar | Uygulamada hesap kilidi de olmalı |
+| Brute Force | `shield` web girişini sınırlar, `fail2ban` SSH'de deneyeni yasaklar, `scan` zayıf parola özetini arar | Uygulamada hesap kilidi de olmalı |
 | Credential Stuffing | `password` sızmış parolayı bulur, `shield` sınırlar | Çok adresli saldırıya iki adımlı giriş gerekir |
 | Password Spraying | `shield` sınırlar | Aynı |
+| Vulnerability Scanning | `shield` açık arayan isteği engeller, `fail2ban` tekrarlayan adresi yasaklar | Adres değiştiren bot yeniden dener, açığı kapatın |
 
 Programla çözülmeyenler: [Kontrol listesi](kontrol-listesi.md)
