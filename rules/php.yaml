@@ -1,0 +1,94 @@
+rules:
+  - id: oss-php-sql-injection
+    languages: [php]
+    severity: ERROR
+    message: >-
+      Girdi SQL metnine ekleniyor. Parametreli sorgu kullanin.
+    metadata:
+      attack: sql-injection
+    mode: taint
+    pattern-sources:
+      - pattern: $_GET
+      - pattern: $_POST
+      - pattern: $_REQUEST
+      - pattern: $_COOKIE
+    pattern-sanitizers:
+      - pattern: intval(...)
+      - pattern: (int)$X
+    pattern-sinks:
+      - patterns:
+          - pattern: mysqli_query($C, $Q, ...)
+          - focus-metavariable: $Q
+      - patterns:
+          - pattern: $DB->query($Q, ...)
+          - focus-metavariable: $Q
+      - patterns:
+          - pattern: $DB->exec($Q)
+          - focus-metavariable: $Q
+  - id: oss-php-xss
+    languages: [php]
+    severity: ERROR
+    message: >-
+      Girdi kacissiz HTML olarak basiliyor. Sablon motorunun otomatik kacisini veya textContent kullanin.
+    metadata:
+      attack: xss
+    mode: taint
+    pattern-sources:
+      - pattern: $_GET
+      - pattern: $_POST
+      - pattern: $_REQUEST
+      - pattern: $_COOKIE
+    pattern-sanitizers:
+      - pattern: htmlspecialchars(...)
+      - pattern: htmlentities(...)
+      - pattern: intval(...)
+      - pattern: (int)$X
+    pattern-sinks:
+      - pattern: echo ...;
+      - pattern: print(...)
+  - id: oss-php-command-injection
+    languages: [php]
+    severity: ERROR
+    message: >-
+      Girdi kabuk komutuna ekleniyor. Kabuk acmadan, arguman listesiyle calistirin.
+    metadata:
+      attack: command-injection
+    mode: taint
+    pattern-sources:
+      - pattern: $_GET
+      - pattern: $_POST
+      - pattern: $_REQUEST
+      - pattern: $_COOKIE
+    pattern-sanitizers:
+      - pattern: escapeshellarg(...)
+    pattern-sinks:
+      - pattern: exec(...)
+      - pattern: system(...)
+      - pattern: shell_exec(...)
+      - pattern: passthru(...)
+  - id: oss-php-tls-verify-off
+    languages: [php]
+    severity: ERROR
+    message: >-
+      TLS sertifika dogrulamasi kapali; araya giren biri trafigi okuyabilir. Dogrulamayi acin.
+    metadata:
+      attack: man-in-the-middle
+    pattern-either:
+      - pattern: |
+          curl_setopt($C, CURLOPT_SSL_VERIFYPEER, false)
+      - pattern: |
+          curl_setopt($C, CURLOPT_SSL_VERIFYPEER, 0)
+      - pattern: |
+          curl_setopt($C, CURLOPT_SSL_VERIFYHOST, 0)
+  - id: oss-php-weak-password-hash
+    languages: [php]
+    severity: ERROR
+    message: >-
+      Parola hizli ozetle saklaniyor. Argon2id, scrypt veya bcrypt kullanin.
+    metadata:
+      attack: brute-force
+    patterns:
+      - pattern-either:
+          - pattern: md5($P)
+          - pattern: sha1($P)
+      - metavariable-regex: {metavariable: $P, regex: (?i).*(passw|parola|sifre).*}

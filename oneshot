@@ -1,0 +1,228 @@
+#!/usr/bin/env bash
+# One Shot Security komut satiri.
+set -uo pipefail
+umask 077
+
+HERE="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+BIN="$HERE/bin"
+EXE=""
+case "$(uname -s)" in MINGW*|MSYS*|CYGWIN*) EXE=.exe ;; esac
+
+die() { printf 'HATA: %s\n' "$*" >&2; exit 2; }
+say() { printf '%s\n' "$*"; }
+
+usage() {
+  cat <<'EOF'
+One Shot Security
+
+  oneshot scan [klasor]              kodu, paketleri ve gizli bilgileri tara
+  oneshot web https://site [alan]    canli sitenin baslik, cerez, TLS, e-posta ve DNS ayarlari
+  oneshot shield http://adres:port   uygulamanin onune WAF ve hiz siniri koy (Docker gerekir)
+  oneshot shield stop                kalkani durdur
+  oneshot backup HEDEF [klasor]      sifreli yedek al ve dogrula
+  oneshot restore HEDEF KLASOR       son yedegi verilen klasore ac
+  oneshot password                   parola sizdirilmis mi (parola internete gonderilmez)
+  oneshot verify                     kurulu araclar degismis mi
+
+Cikis kodu: 0 temiz, 1 bulgu var, 2 calisma hatasi
+EOF
+}
+
+tool() {
+  [ -x "$BIN/$1$EXE" ] || die "$1 kurulu degil. Once: $HERE/install.sh"
+  printf '%s\n' "$BIN/$1$EXE"
+}
+
+sha256() {
+  if command -v sha256sum >/dev/null 2>&1; then sha256sum < "$1" | cut -d' ' -f1
+  else shasum -a 256 < "$1" | cut -d' ' -f1; fi
+}
+
+cmd_hook() {
+  local g; g="$(tool gitleaks)" || exit 2
+  "$g" git --pre-commit --staged --redact --no-banner --verbose . || {
+    say "Commit durduruldu: gizli bilgi bulundu veya arac calismadi. Anahtari koddan cikarin ve iptal edip yenileyin."
+    exit 1
+  }
+}
+
+# Her tarayicinin sonucunu ayri tutar: calisma hatasi "temiz" sayilmaz.
+FOUND=0; BROKEN=0
+result() {
+  case "$2" in
+    temiz) printf '  [TEMIZ]  %s\n' "$1" ;;
+    bulgu) printf '  [BULGU]  %s\n' "$1"; FOUND=1 ;;
+    yok)   printf '  [ATLANDI] %s\n' "$1" ;;
+    *)     printf '  [HATA]   %s\n' "$1"; BROKEN=1 ;;
+  esac
+}
+
+cmd_scan() {
+  local dir="${1:-.}" g o s rc r_dir r_git=yok r_osv r_sast
+  [ -d "$dir" ] || die "klasor yok: $dir"
+  dir="$(cd "$dir" && pwd)"
+  g="$(tool gitleaks)" || exit 2
+  o="$(tool osv-scanner)" || exit 2
+  s="$(tool opengrep)" || exit 2
+
+  say "== 1/3 Gizli bilgiler (gitleaks)"
+  "$g" dir "$dir" --redact --no-banner --verbose --max-target-megabytes 10; rc=$?
+  case $rc in 0) r_dir=temiz ;; 1) r_dir=bulgu ;; *) r_dir=hata ;; esac
+  if command -v git >/dev/null 2>&1 && git -C "$dir" rev-parse HEAD >/dev/null 2>&1; then
+    "$g" git "$dir" --redact --no-banner --verbose; rc=$?
+    case $rc in 0) r_git=temiz ;; 1) r_git=bulgu ;; *) r_git=hata ;; esac
+  fi
+
+  say ""; say "== 2/3 Acikli ve zararli paketler (osv-scanner)"
+  "$o" scan source --recursive --x-exclude .oneshot "$dir"; rc=$?
+  case $rc in 0) r_osv=temiz ;; 1) r_osv=bulgu ;; 128) r_osv=yok ;; *) r_osv=hata ;; esac
+
+  say ""; say "== 3/3 Kod hatalari (opengrep)"
+  ( cd "$dir" && "$s" scan --error --quiet --config "$HERE/rules" --exclude .oneshot . ); rc=$?
+  case $rc in 0) r_sast=temiz ;; 1) r_sast=bulgu ;; *) r_sast=hata ;; esac
+
+  say ""; say "OZET"
+  result "Dosyalarda gizli bilgi" "$r_dir"
+  result "Git gecmisinde gizli bilgi" "$r_git"
+  result "Acikli veya zararli paket" "$r_osv"
+  result "Kod hatalari" "$r_sast"
+  [ "$BROKEN" = 0 ] || { say "Tarama tam degil: bir arac calismadi."; exit 2; }
+  [ "$FOUND" = 0 ] || exit 1
+}
+
+WARN=0
+ok()   { printf '  [OK]    %s\n' "$1"; }
+bad()  { printf '  [EKSIK] %s\n' "$1"; WARN=1; }
+
+doh() {
+  curl -fsS --max-time 15 -H 'accept: application/dns-json' \
+    "https://cloudflare-dns.com/dns-query?name=$1&type=$2${3:-}"
+}
+
+cmd_web() {
+  local url="${1:-}" domain="${2:-}" host h body code ans c
+  case "$url" in https://*) ;; *) die "adres https:// ile baslamali" ;; esac
+  host="${url#https://}"; host="${host%%/*}"; host="${host%%:*}"
+  case "$host" in ''|*[!A-Za-z0-9.-]*) die "gecersiz adres" ;; esac
+  domain="${domain:-${host#www.}}"
+  case "$domain" in *[!A-Za-z0-9.-]*) die "gecersiz alan adi" ;; esac
+
+  say "== $url"
+  h="$(curl -sS --proto '=https' --max-time 20 -o /dev/null -D - "$url" | tr -d '\r')"
+  [ -n "$h" ] || die "siteye guvenli baglanti kurulamadi (sertifika veya erisim hatasi)"
+  ok "TLS sertifikasi gecerli"
+  has() { printf '%s\n' "$h" | grep -qi "^$1:"; }
+  has strict-transport-security && ok "HSTS var" || bad "HSTS yok (araya girme)"
+  has content-security-policy && ok "CSP var" || bad "Content-Security-Policy yok (XSS)"
+  if has x-frame-options || printf '%s\n' "$h" | grep -qi '^content-security-policy:.*frame-ancestors'; then
+    ok "Cerceveye alma korumasi var"; else bad "X-Frame-Options veya frame-ancestors yok"; fi
+  has x-content-type-options && ok "nosniff var" || bad "X-Content-Type-Options yok"
+  while IFS= read -r c; do
+    [ -n "$c" ] || continue
+    local name="${c#*:}"; name="${name# }"; name="${name%%=*}"
+    for a in secure httponly samesite; do
+      printf '%s\n' "$c" | grep -qiE ";[[:space:]]*$a" || bad "Cerez '$name': $a yok (oturum calma, CSRF)"
+    done
+  done <<EOF
+$(printf '%s\n' "$h" | grep -i '^set-cookie:')
+EOF
+  code="$(curl -s --max-time 15 -o /dev/null -w '%{http_code} %{redirect_url}' "http://$host/")"
+  case "$code" in
+    30?\ https://*) ok "http, https'e yonleniyor" ;;
+    000*) ok "http kapali" ;;
+    *) bad "http, https'e yonlenmiyor" ;;
+  esac
+
+  say "== DNS ve e-posta: $domain"
+  if ans="$(doh "$domain" TXT)"; then
+    case "$ans" in *v=spf1*) ok "SPF var" ;; *) bad "SPF yok (sahte e-posta)" ;; esac
+  else bad "SPF sorgulanamadi"; fi
+  if ans="$(doh "_dmarc.$domain" TXT)"; then
+    case "$ans" in
+      *v=DMARC1*) if printf '%s' "$ans" | grep -qiE '[; ]p=(reject|quarantine)'; then ok "DMARC sahte postayi engelliyor"
+                  else bad "DMARC var ama p=none: yalnizca izliyor"; fi ;;
+      *) bad "DMARC yok (sahte e-posta)" ;;
+    esac
+  else bad "DMARC sorgulanamadi"; fi
+  if ans="$(doh "$domain" A '&do=1')"; then
+    case "$ans" in *'"AD":true'*) ok "DNSSEC dogrulaniyor" ;; *) bad "DNSSEC yok (DNS sahteciligi)" ;; esac
+  else bad "DNSSEC sorgulanamadi"; fi
+  if ans="$(doh "$domain" CAA)"; then
+    case "$ans" in *'"Answer"'*) ok "CAA var" ;; *) bad "CAA yok (baskasi sertifika alabilir)" ;; esac
+  else bad "CAA sorgulanamadi"; fi
+  exit $WARN
+}
+
+cmd_shield() {
+  command -v docker >/dev/null 2>&1 || die "Docker gerekli: https://docs.docker.com/get-docker/"
+  local backend="${1:-}"
+  case "$backend" in
+    stop) exec env BACKEND=http://unused docker compose -f "$HERE/shield/compose.yaml" down ;;
+    http://*|https://*) ;;
+    *) die "kullanim: oneshot shield http://adres:port" ;;
+  esac
+  # Kapsayici icinden "localhost" kalkanin kendisidir; ana makineye cevrilir.
+  backend="$(printf '%s' "$backend" | sed -E 's#^(https?://)(localhost|127\.0\.0\.1)(:|/|$)#\1host.docker.internal\3#')"
+  backend="${backend%/}"
+  BACKEND="$backend" docker compose -f "$HERE/shield/compose.yaml" up -d --wait || die "kalkan baslamadi"
+  say "Kalkan calisiyor: http://127.0.0.1:${SHIELD_PORT:-8080} -> $backend"
+  say "Uygulamanin kendi portunu disariya kapatin; yoksa kalkan atlanabilir."
+}
+
+cmd_backup() {
+  local dest="${1:-}" dir="${2:-.}" r rc
+  [ -n "$dest" ] || die "kullanim: oneshot backup HEDEF [klasor]"
+  [ -d "$dir" ] || die "klasor yok: $dir"
+  r="$(tool restic)" || exit 2
+  [ -n "${RESTIC_PASSWORD:-}${RESTIC_PASSWORD_FILE:-}" ] ||
+    say "Yedek parolasi sorulacak. Parolayi kaybederseniz yedek acilamaz."
+  "$r" -r "$dest" cat config >/dev/null; rc=$?
+  case $rc in
+    0) ;;
+    10) "$r" -r "$dest" init || die "yedek hedefi hazirlanamadi" ;;
+    *) die "yedek hedefi acilamadi (parola veya erisim)" ;;
+  esac
+  ( cd "$dir" && "$r" -r "$dest" backup --exclude .oneshot . ) || die "yedek alinamadi"
+  "$r" -r "$dest" check || die "yedek dogrulanamadi"
+  say "Yedek alindi ve dogrulandi. Fidye yazilimina karsi bir kopyayi bagli olmayan diskte tutun."
+}
+
+cmd_restore() {
+  local r
+  [ $# -eq 2 ] || die "kullanim: oneshot restore HEDEF KLASOR"
+  if [ -e "$2" ] && [ -n "$(ls -A "$2" 2>/dev/null)" ]; then die "klasor bos degil, uzerine yazilmaz: $2"; fi
+  r="$(tool restic)" || exit 2
+  "$r" -r "$1" restore latest --target "$2" || die "geri yuklenemedi"
+}
+
+cmd_password() {
+  local p sum pre suf list n
+  if [ -t 0 ]; then printf 'Parola (gorunmez): ' >&2; IFS= read -rs p; echo >&2; else IFS= read -r p || true; fi
+  [ -n "$p" ] || die "parola bos"
+  if command -v sha1sum >/dev/null 2>&1; then sum="$(printf '%s' "$p" | sha1sum)"; else sum="$(printf '%s' "$p" | shasum -a 1)"; fi
+  p=""
+  sum="$(printf '%s' "${sum%% *}" | tr 'a-f' 'A-F')"
+  pre="$(printf '%s' "$sum" | cut -c1-5)"; suf="$(printf '%s' "$sum" | cut -c6-)"
+  # Yalnizca ozetin ilk 5 karakteri gider (k-anonimlik).
+  list="$(curl -fsS --max-time 20 -H 'Add-Padding: true' "https://api.pwnedpasswords.com/range/$pre")" || die "servise ulasilamadi"
+  n="$(printf '%s\n' "$list" | tr -d '\r' | awk -F: -v s="$suf" '$1==s{print $2}')"
+  if [ -n "$n" ] && [ "$n" != 0 ]; then say "SIZMIS: bu parola $n kez gorulmus. Kullanmayin."; exit 1; fi
+  say "Bilinen sizintilarda yok."
+}
+
+cmd_verify() {
+  [ -f "$BIN/SHA256SUMS" ] || die "kurulum yok. Once: $HERE/install.sh"
+  local sum name rc=0
+  while read -r sum name; do
+    if [ -f "$BIN/$name" ] && [ "$(sha256 "$BIN/$name")" = "$sum" ]; then ok "$name"
+    else printf '  [DEGISMIS] %s\n' "$name"; rc=1; fi
+  done < "$BIN/SHA256SUMS"
+  exit $rc
+}
+
+c="${1:-help}"; [ $# -gt 0 ] && shift
+case "$c" in
+  scan|web|shield|backup|restore|password|verify|hook) "cmd_$c" "$@" ;;
+  help|-h|--help) usage ;;
+  *) usage >&2; exit 2 ;;
+esac

@@ -1,0 +1,179 @@
+rules:
+  - id: oss-python-sql-injection
+    languages: [python]
+    severity: ERROR
+    message: >-
+      Girdi SQL metnine ekleniyor. Parametreli sorgu kullanin.
+    metadata:
+      attack: sql-injection
+    mode: taint
+    pattern-sources:
+      - pattern: flask.request.$A
+      - pattern: request.$A
+      - pattern: input(...)
+      - pattern: sys.argv
+      - patterns:
+          - pattern: |
+              def $F(..., $P, ...):
+                ...
+          - focus-metavariable: $P
+    pattern-sinks:
+      - patterns:
+          - pattern: $C.$EXEC($Q, ...)
+          - metavariable-regex: {metavariable: $EXEC, regex: ^(execute|executemany|executescript|raw)$}
+          - metavariable-pattern:
+              metavariable: $Q
+              patterns:
+                - pattern-either:
+                    - pattern: $A + $B
+                    - pattern: $A % $B
+                    - pattern: $A.format(...)
+                    - pattern: f"..."
+          - focus-metavariable: $Q
+      - patterns:
+          - pattern: |
+              $V = $E
+              ...
+              $C.$EXEC($V, ...)
+          - metavariable-regex: {metavariable: $EXEC, regex: ^(execute|executemany|executescript|raw)$}
+          - metavariable-pattern:
+              metavariable: $E
+              patterns:
+                - pattern-either:
+                    - pattern: $A + $B
+                    - pattern: $A % $B
+                    - pattern: $A.format(...)
+                    - pattern: f"..."
+          - focus-metavariable: $E
+  - id: oss-python-xss
+    languages: [python]
+    severity: ERROR
+    message: >-
+      Girdi kacissiz HTML olarak basiliyor. Sablon motorunun otomatik kacisini veya textContent kullanin.
+    metadata:
+      attack: xss
+    mode: taint
+    pattern-sources:
+      - pattern: flask.request.$A
+      - pattern: request.$A
+    pattern-sanitizers:
+      - pattern: escape(...)
+      - pattern: html.escape(...)
+      - pattern: markupsafe.escape(...)
+    pattern-sinks:
+      - pattern: Markup(...)
+      - pattern: mark_safe(...)
+      - pattern: render_template_string(...)
+      - pattern: HttpResponse(...)
+      - pattern: make_response(...)
+  - id: oss-python-command-injection
+    languages: [python]
+    severity: ERROR
+    message: >-
+      Girdi kabuk komutuna ekleniyor. Kabuk acmadan, arguman listesiyle calistirin.
+    metadata:
+      attack: command-injection
+    patterns:
+      - pattern-either:
+          - pattern: os.system($X)
+          - pattern: os.popen($X, ...)
+          - pattern: subprocess.$F($X, ..., shell=True, ...)
+      - pattern-not: os.system("...")
+      - pattern-not: os.popen("...", ...)
+      - pattern-not: subprocess.$F("...", ..., shell=True, ...)
+  - id: oss-python-tls-verify-off
+    languages: [python]
+    severity: ERROR
+    message: >-
+      TLS sertifika dogrulamasi kapali; araya giren biri trafigi okuyabilir. Dogrulamayi acin.
+    metadata:
+      attack: man-in-the-middle
+    pattern-either:
+      - pattern: |
+          requests.$F(..., verify=False, ...)
+      - pattern: |
+          httpx.$F(..., verify=False, ...)
+      - pattern: |
+          ssl._create_unverified_context(...)
+      - pattern: |
+          $S.verify = False
+  - id: oss-python-csrf-off
+    languages: [python]
+    severity: WARNING
+    message: >-
+      CSRF korumasi kapatilmis. Korumayi acin veya durum degistiren istekte token dogrulayin.
+    metadata:
+      attack: csrf
+    pattern-either:
+      - pattern: |
+          @csrf_exempt
+          def $F(...):
+            ...
+      - pattern: |
+          $APP.config["WTF_CSRF_ENABLED"] = False
+      - pattern: |
+          WTF_CSRF_ENABLED = False
+  - id: oss-python-insecure-cookie
+    languages: [python]
+    severity: WARNING
+    message: >-
+      Oturum cerezi korumasiz. Secure, HttpOnly ve SameSite verin.
+    metadata:
+      attack: session-hijacking
+    pattern-either:
+      - pattern: |
+          SESSION_COOKIE_SECURE = False
+      - pattern: |
+          SESSION_COOKIE_HTTPONLY = False
+      - pattern: |
+          CSRF_COOKIE_SECURE = False
+      - pattern: |
+          $APP.config["SESSION_COOKIE_SECURE"] = False
+      - pattern: |
+          $APP.config["SESSION_COOKIE_HTTPONLY"] = False
+      - pattern: |
+          $R.set_cookie(..., httponly=False, ...)
+      - pattern: |
+          $R.set_cookie(..., secure=False, ...)
+  - id: oss-python-jwt-no-verify
+    languages: [python]
+    severity: ERROR
+    message: >-
+      JWT imzasi dogrulanmiyor; sahte oturum kabul edilir. Imzayi ve algoritmayi dogrulayin.
+    metadata:
+      attack: session-hijacking
+    pattern-either:
+      - pattern: |
+          jwt.decode(..., options={..., "verify_signature": False, ...}, ...)
+      - pattern: |
+          jwt.decode(..., verify=False, ...)
+  - id: oss-python-idor
+    languages: [python]
+    severity: WARNING
+    message: >-
+      Kayit yalniz istekten gelen kimlikle aciliyor. Kaydin oturumdaki kullaniciya ait oldugunu da sorguya ekleyin.
+    metadata:
+      attack: idor
+    patterns:
+      - pattern-either:
+          - pattern: $M.objects.get($K=$V)
+          - pattern: get_object_or_404($M, $K=$V)
+          - pattern: $M.query.get($V)
+      - metavariable-pattern:
+          metavariable: $V
+          pattern-either:
+            - pattern: request.$A[...]
+            - pattern: request.$A.get(...)
+  - id: oss-python-weak-password-hash
+    languages: [python]
+    severity: ERROR
+    message: >-
+      Parola hizli ozetle saklaniyor. Argon2id, scrypt veya bcrypt kullanin.
+    metadata:
+      attack: brute-force
+    patterns:
+      - pattern-either:
+          - pattern: hashlib.md5($P)
+          - pattern: hashlib.sha1($P)
+          - pattern: hashlib.sha256($P)
+      - metavariable-regex: {metavariable: $P, regex: (?i).*(passw|parola|sifre).*}

@@ -1,0 +1,15 @@
+rules:
+  - id: oss-js-react-xss
+    languages: [javascript, typescript]
+    severity: ERROR
+    message: >-
+      Girdi kacissiz HTML olarak basiliyor. Sablon motorunun otomatik kacisini veya textContent kullanin.
+    metadata:
+      attack: xss
+    patterns:
+      - pattern: |
+          <$T ... dangerouslySetInnerHTML={{__html: $X}} ... />
+      - pattern-not: |
+          <$T ... dangerouslySetInnerHTML={{__html: "..."}} ... />
+      - pattern-not: |
+          <$T ... dangerouslySetInnerHTML={{__html: DOMPurify.sanitize(...)}} ... />

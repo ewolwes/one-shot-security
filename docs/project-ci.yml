@@ -1,0 +1,17 @@
+# TR: Projenize .github/workflows/security.yml olarak kopyalayin.
+# EN: Copy to .github/workflows/security.yml in your project.
+name: security
+on: [push, pull_request]
+permissions:
+  contents: read
+jobs:
+  scan:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - run: git clone --depth 1 https://github.com/ewolwe-hermes/one-shot-security.git .oneshot
+      - run: ./.oneshot/install.sh --no-hook
+      - run: ./.oneshot/oneshot scan .

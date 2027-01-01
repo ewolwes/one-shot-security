@@ -1,0 +1,149 @@
+rules:
+  - id: oss-js-sql-injection
+    languages: [javascript, typescript]
+    severity: ERROR
+    message: >-
+      Girdi SQL metnine ekleniyor. Parametreli sorgu kullanin.
+    metadata:
+      attack: sql-injection
+    patterns:
+      - pattern-either:
+          - pattern: $DB.$Q($A + $B, ...)
+          - pattern: $DB.$Q(`...${$X}...`, ...)
+      - metavariable-regex: {metavariable: $Q, regex: ^(query|execute|raw|queryRawUnsafe|\$queryRawUnsafe|\$executeRawUnsafe)$}
+      - pattern-not: $DB.$Q("..." + "...", ...)
+  - id: oss-js-xss
+    languages: [javascript, typescript]
+    severity: ERROR
+    message: >-
+      Girdi kacissiz HTML olarak basiliyor. Sablon motorunun otomatik kacisini veya textContent kullanin.
+    metadata:
+      attack: xss
+    patterns:
+      - pattern-either:
+          - pattern: $E.innerHTML = $X
+          - pattern: $E.outerHTML = $X
+          - pattern: document.write($X)
+          - pattern: $E.insertAdjacentHTML($P, $X)
+      - pattern-not: $E.innerHTML = "..."
+      - pattern-not: $E.outerHTML = "..."
+      - pattern-not: document.write("...")
+      - pattern-not: $E.insertAdjacentHTML($P, "...")
+      - pattern-not: $E.innerHTML = DOMPurify.sanitize(...)
+      - pattern-not: $E.insertAdjacentHTML($P, DOMPurify.sanitize(...))
+  - id: oss-js-reflected-xss
+    languages: [javascript, typescript]
+    severity: ERROR
+    message: >-
+      Girdi kacissiz HTML olarak basiliyor. Sablon motorunun otomatik kacisini veya textContent kullanin.
+    metadata:
+      attack: xss
+    mode: taint
+    pattern-sources:
+      - pattern: req.query
+      - pattern: req.params
+      - pattern: req.body
+    pattern-sanitizers:
+      - pattern: escapeHtml(...)
+      - pattern: encodeURIComponent(...)
+    pattern-sinks:
+      - patterns:
+          - pattern-either:
+              - pattern: res.send($X)
+              - pattern: res.write($X)
+          - metavariable-pattern:
+              metavariable: $X
+              pattern-either:
+                - pattern: $A + $B
+                - pattern: "`...${$C}...`"
+  - id: oss-js-command-injection
+    languages: [javascript, typescript]
+    severity: ERROR
+    message: >-
+      Girdi kabuk komutuna ekleniyor. Kabuk acmadan, arguman listesiyle calistirin.
+    metadata:
+      attack: command-injection
+    patterns:
+      - pattern-either:
+          - pattern: child_process.exec($X, ...)
+          - pattern: child_process.execSync($X, ...)
+          - pattern: exec($X, ...)
+          - pattern: execSync($X, ...)
+      - metavariable-pattern:
+          metavariable: $X
+          pattern-either:
+            - pattern: $A + $B
+            - pattern: "`...${$C}...`"
+  - id: oss-js-tls-verify-off
+    languages: [javascript, typescript]
+    severity: ERROR
+    message: >-
+      TLS sertifika dogrulamasi kapali; araya giren biri trafigi okuyabilir. Dogrulamayi acin.
+    metadata:
+      attack: man-in-the-middle
+    pattern-either:
+      - pattern: |
+          ({rejectUnauthorized: false})
+      - pattern: |
+          process.env.NODE_TLS_REJECT_UNAUTHORIZED = "0"
+      - pattern: |
+          process.env["NODE_TLS_REJECT_UNAUTHORIZED"] = "0"
+  - id: oss-js-insecure-cookie
+    languages: [javascript, typescript]
+    severity: WARNING
+    message: >-
+      Oturum cerezi korumasiz. Secure, HttpOnly ve SameSite verin.
+    metadata:
+      attack: session-hijacking
+    pattern-either:
+      - pattern: |
+          $R.cookie($N, $V, {..., httpOnly: false, ...})
+      - pattern: |
+          $R.cookie($N, $V, {..., secure: false, ...})
+      - pattern: |
+          session({..., cookie: {..., secure: false, ...}, ...})
+      - pattern: |
+          session({..., cookie: {..., httpOnly: false, ...}, ...})
+  - id: oss-js-jwt-no-verify
+    languages: [javascript, typescript]
+    severity: ERROR
+    message: >-
+      JWT imzasi dogrulanmiyor; sahte oturum kabul edilir. Imzayi ve algoritmayi dogrulayin.
+    metadata:
+      attack: session-hijacking
+    pattern-either:
+      - pattern: |
+          jwt.verify($T, $K, {..., algorithms: [..., "none", ...], ...})
+      - pattern: |
+          jwt.verify($T, null, ...)
+      - pattern: |
+          jwt.verify($T, "", ...)
+  - id: oss-js-idor
+    languages: [javascript, typescript]
+    severity: WARNING
+    message: >-
+      Kayit yalniz istekten gelen kimlikle aciliyor. Kaydin oturumdaki kullaniciya ait oldugunu da sorguya ekleyin.
+    metadata:
+      attack: idor
+    pattern-either:
+      - pattern: |
+          $M.findById(req.params.$I)
+      - pattern: |
+          $M.findByPk(req.params.$I)
+      - pattern: |
+          $M.findById(req.query.$I)
+      - pattern: |
+          $M.findByPk(req.query.$I)
+  - id: oss-js-weak-password-hash
+    languages: [javascript, typescript]
+    severity: ERROR
+    message: >-
+      Parola hizli ozetle saklaniyor. Argon2id, scrypt veya bcrypt kullanin.
+    metadata:
+      attack: brute-force
+    patterns:
+      - pattern-either:
+          - pattern: crypto.createHash("md5").update($P)
+          - pattern: crypto.createHash("sha1").update($P)
+          - pattern: crypto.createHash("sha256").update($P)
+      - metavariable-regex: {metavariable: $P, regex: (?i).*(passw|parola|sifre).*}

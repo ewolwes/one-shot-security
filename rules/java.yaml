@@ -1,0 +1,52 @@
+rules:
+  - id: oss-java-sql-injection
+    languages: [java]
+    severity: ERROR
+    message: >-
+      Girdi SQL metnine ekleniyor. Parametreli sorgu kullanin.
+    metadata:
+      attack: sql-injection
+    patterns:
+      - pattern-either:
+          - pattern: $S.executeQuery($A + $B)
+          - pattern: $S.executeUpdate($A + $B)
+          - pattern: $S.prepareStatement($A + $B)
+          - pattern: $S.createQuery($A + $B, ...)
+          - pattern: $S.createNativeQuery($A + $B, ...)
+      - pattern-not: $S.$F("..." + "...", ...)
+  - id: oss-java-command-injection
+    languages: [java]
+    severity: ERROR
+    message: >-
+      Girdi kabuk komutuna ekleniyor. Kabuk acmadan, arguman listesiyle calistirin.
+    metadata:
+      attack: command-injection
+    pattern-either:
+      - pattern: |
+          Runtime.getRuntime().exec($A + $B, ...)
+  - id: oss-java-csrf-off
+    languages: [java]
+    severity: WARNING
+    message: >-
+      CSRF korumasi kapatilmis. Korumayi acin veya durum degistiren istekte token dogrulayin.
+    metadata:
+      attack: csrf
+    pattern-either:
+      - pattern: |
+          $H.csrf().disable()
+      - pattern: |
+          $H.csrf($C -> $C.disable())
+      - pattern: |
+          $H.csrf(AbstractHttpConfigurer::disable)
+  - id: oss-java-insecure-cookie
+    languages: [java]
+    severity: WARNING
+    message: >-
+      Oturum cerezi korumasiz. Secure, HttpOnly ve SameSite verin.
+    metadata:
+      attack: session-hijacking
+    pattern-either:
+      - pattern: |
+          $C.setHttpOnly(false)
+      - pattern: |
+          $C.setSecure(false)

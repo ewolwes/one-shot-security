@@ -1,0 +1,63 @@
+rules:
+  - id: oss-csharp-sql-injection
+    languages: [csharp]
+    severity: ERROR
+    message: >-
+      Girdi SQL metnine ekleniyor. Parametreli sorgu kullanin.
+    metadata:
+      attack: sql-injection
+    patterns:
+      - pattern-either:
+          - pattern: new SqlCommand($A + $B, ...)
+          - pattern: new SqlCommand($"...{$X}...", ...)
+          - pattern: $C.CommandText = $A + $B
+          - pattern: $C.CommandText = $"...{$X}..."
+          - pattern: $D.FromSqlRaw($A + $B, ...)
+          - pattern: $D.FromSqlRaw($"...{$X}...", ...)
+          - pattern: $D.ExecuteSqlRaw($A + $B, ...)
+          - pattern: $D.ExecuteSqlRaw($"...{$X}...", ...)
+  - id: oss-csharp-xss
+    languages: [csharp]
+    severity: ERROR
+    message: >-
+      Girdi kacissiz HTML olarak basiliyor. Sablon motorunun otomatik kacisini veya textContent kullanin.
+    metadata:
+      attack: xss
+    patterns:
+      - pattern-either:
+          - pattern: Html.Raw($X)
+          - pattern: new HtmlString($X)
+      - pattern-not: Html.Raw("...")
+      - pattern-not: new HtmlString("...")
+  - id: oss-csharp-tls-verify-off
+    languages: [csharp]
+    severity: ERROR
+    message: >-
+      TLS sertifika dogrulamasi kapali; araya giren biri trafigi okuyabilir. Dogrulamayi acin.
+    metadata:
+      attack: man-in-the-middle
+    pattern-either:
+      - pattern: |
+          $X.ServerCertificateValidationCallback = (...) => true
+      - pattern: |
+          $X.ServerCertificateCustomValidationCallback = (...) => true
+      - pattern: |
+          $X.ServerCertificateValidationCallback += (...) => true
+      - pattern: |
+          HttpClientHandler.DangerousAcceptAnyServerCertificateValidator
+  - id: oss-csharp-csrf-off
+    languages: [csharp]
+    severity: WARNING
+    message: >-
+      CSRF korumasi kapatilmis. Korumayi acin veya durum degistiren istekte token dogrulayin.
+    metadata:
+      attack: csrf
+    pattern-regex: \[\s*IgnoreAntiforgeryToken\b
+  - id: oss-csharp-insecure-cookie
+    languages: [csharp]
+    severity: WARNING
+    message: >-
+      Oturum cerezi korumasiz. Secure, HttpOnly ve SameSite verin.
+    metadata:
+      attack: session-hijacking
+    pattern-regex: \b(HttpOnly|Secure)\s*=\s*false\b

@@ -1,0 +1,21 @@
+# arac	surum	platform	resmi adres	sha256
+opengrep	v2.2.0	linux-x64	https://github.com/opengrep/opengrep/releases/download/v2.2.0/opengrep_linux_x86	c5c4eaa125fb86348107e90faedee4fb8dfcd69b02eede3d035a7dd798e73a74
+opengrep	v2.2.0	linux-arm64	https://github.com/opengrep/opengrep/releases/download/v2.2.0/opengrep_linux_aarch64	135a399a546e555f386dec49fd66ccd4a569245d0e304b0109974c98d97470ca
+opengrep	v2.2.0	darwin-x64	https://github.com/opengrep/opengrep/releases/download/v2.2.0/opengrep_osx_x86	764387bef0eab6ce0ce211c4e7c515530a772c1bd08c28e6863963bbe77035fc
+opengrep	v2.2.0	darwin-arm64	https://github.com/opengrep/opengrep/releases/download/v2.2.0/opengrep_osx_arm64	d7883ca87e3f6370cf3c86719ac478c688bbc91a6a959b52ed513b4e55f26618
+opengrep	v2.2.0	windows-x64	https://github.com/opengrep/opengrep/releases/download/v2.2.0/opengrep_windows_x86.zip	2e48572b683226f2ee4aa76dfc00e58118499e133a595c8bd2dd86c7aeac940c
+gitleaks	v8.30.1	linux-x64	https://github.com/gitleaks/gitleaks/releases/download/v8.30.1/gitleaks_8.30.1_linux_x64.tar.gz	551f6fc83ea457d62a0d98237cbad105af8d557003051f41f3e7ca7b3f2470eb
+gitleaks	v8.30.1	linux-arm64	https://github.com/gitleaks/gitleaks/releases/download/v8.30.1/gitleaks_8.30.1_linux_arm64.tar.gz	e4a487ee7ccd7d3a7f7ec08657610aa3606637dab924210b3aee62570fb4b080
+gitleaks	v8.30.1	darwin-x64	https://github.com/gitleaks/gitleaks/releases/download/v8.30.1/gitleaks_8.30.1_darwin_x64.tar.gz	dfe101a4db2255fc85120ac7f3d25e4342c3c20cf749f2c20a18081af1952709
+gitleaks	v8.30.1	darwin-arm64	https://github.com/gitleaks/gitleaks/releases/download/v8.30.1/gitleaks_8.30.1_darwin_arm64.tar.gz	b40ab0ae55c505963e365f271a8d3846efbc170aa17f2607f13df610a9aeb6a5
+gitleaks	v8.30.1	windows-x64	https://github.com/gitleaks/gitleaks/releases/download/v8.30.1/gitleaks_8.30.1_windows_x64.zip	d29144deff3a68aa93ced33dddf84b7fdc26070add4aa0f4513094c8332afc4e
+osv-scanner	v2.8.1	linux-x64	https://github.com/google/osv-scanner/releases/download/v2.8.1/osv-scanner_linux_amd64	57f5f728d1d2e5fe74c38e9e900d3ce707316b206360cfc3a798eb997d183b1f
+osv-scanner	v2.8.1	linux-arm64	https://github.com/google/osv-scanner/releases/download/v2.8.1/osv-scanner_linux_arm64	883a9bd165b837e92a745ec87d7a307d663420009f553d1a78415a399a7d63fc
+osv-scanner	v2.8.1	darwin-x64	https://github.com/google/osv-scanner/releases/download/v2.8.1/osv-scanner_darwin_amd64	a4c9f489224ef5e0696fb7bb4d85bacdf24b668107af0c072f91298d68662c45
+osv-scanner	v2.8.1	darwin-arm64	https://github.com/google/osv-scanner/releases/download/v2.8.1/osv-scanner_darwin_arm64	93c32a5854767fe0d99a5065ee082d9d9f62a20499b3dae2d0d7d21e62d84fe5
+osv-scanner	v2.8.1	windows-x64	https://github.com/google/osv-scanner/releases/download/v2.8.1/osv-scanner_windows_amd64.exe	aa70d283726977941ff7a0f227601f763b359b68d81f24e8514e7fe7b90809af
+restic	v0.20.0	linux-x64	https://github.com/restic/restic/releases/download/v0.20.0/restic_0.20.0_linux_amd64.bz2	0ccd9fa7885074a24603b051e01bf9bd8b5e45d6a1791e9d9887e9e9372107f7
+restic	v0.20.0	linux-arm64	https://github.com/restic/restic/releases/download/v0.20.0/restic_0.20.0_linux_arm64.bz2	1188daded239bccb5952a01d2ad33e77a0d3dc34f9d9fc1e7fdda618d44938ef
+restic	v0.20.0	darwin-x64	https://github.com/restic/restic/releases/download/v0.20.0/restic_0.20.0_darwin_amd64.bz2	21f0070ef2bc6f3da2e33c070628e3e026e5237ba5fcddb1f9e0e8cabdd809d5
+restic	v0.20.0	darwin-arm64	https://github.com/restic/restic/releases/download/v0.20.0/restic_0.20.0_darwin_arm64.bz2	0962c515acd9fb6937a658e9d8505200f72a6a0c6a2d334c0290b8002377dfb7
+restic	v0.20.0	windows-x64	https://github.com/restic/restic/releases/download/v0.20.0/restic_0.20.0_windows_amd64.zip	bba9061c3dce081701ab353ec8cb73a78be73b71a538aad560f2d1067602b7fe
