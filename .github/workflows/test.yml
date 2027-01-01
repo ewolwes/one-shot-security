@@ -1,0 +1,57 @@
+name: test
+on:
+  push:
+  pull_request:
+  schedule:
+    - cron: "17 5 * * 1"
+permissions:
+  contents: read
+jobs:
+  kaynak:
+    name: Resmi kaynak ve virus taramasi
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with: {persist-credentials: false}
+      - run: shellcheck install.sh oneshot tests/*.sh
+      - name: Yayinci kaydiyla karsilastir
+        env: {GH_TOKEN: "${{ github.token }}"}
+        run: tests/upstream.sh "$RUNNER_TEMP/dl"
+      - name: ClamAV
+        run: |
+          sudo apt-get update -qq && sudo apt-get install -y -qq clamav >/dev/null
+          sudo systemctl stop clamav-freshclam || true
+          sudo freshclam --quiet
+          mkdir "$RUNNER_TEMP/x"; cd "$RUNNER_TEMP/dl"
+          for f in *.zip; do unzip -q "$f" -d "$RUNNER_TEMP/x/$f"; done
+          for f in *.tar.gz; do mkdir "$RUNNER_TEMP/x/$f"; tar xzf "$f" -C "$RUNNER_TEMP/x/$f"; done
+          for f in *.bz2; do bzip2 -dc "$f" > "$RUNNER_TEMP/x/$f.bin"; done
+          clamscan -r --infected --max-filesize=500M --max-scansize=900M "$RUNNER_TEMP/dl" "$RUNNER_TEMP/x"
+  kurulum:
+    name: Kurulum ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-24.04, ubuntu-24.04-arm, macos-15, macos-15-intel, windows-2025]
+    runs-on: ${{ matrix.os }}
+    defaults:
+      run: {shell: bash}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with: {persist-credentials: false}
+      - if: runner.os != 'Windows'
+        run: ./install.sh
+      - if: runner.os == 'Windows'
+        shell: cmd
+        run: install.cmd
+      - run: tests/run.sh
+      - if: runner.os == 'Windows'
+        shell: cmd
+        run: oneshot.cmd verify
+  kalkan:
+    name: WAF kalkani
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with: {persist-credentials: false}
+      - run: tests/shield.sh
