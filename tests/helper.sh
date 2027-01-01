@@ -17,7 +17,11 @@ check() { # ad beklenen gelen
     # GitHub'da calisma sayfasinda da gorunsun.
     [ -z "${CI:-}" ] || printf '::error::%s (beklenen %s, gelen %s) %s\n' "$1" "$2" "$3" "$(tail -n 6 "$T/out" 2>/dev/null | tr '\n' '|' | cut -c1-600)"; fi
 }
-run() { "$@" > "$T/out" 2>&1; rc=$?; }
+run() {
+  "$@" > "$T/out" 2>&1; rc=$?
+  # Komut dogru sonuc verse bile betik hatasi gizli kalmasin.
+  if grep -qE 'unbound variable|syntax error|command not found' "$T/out"; then check "betik hatasi yok: ${*: -2}" yok "$(grep -m1 -E 'unbound variable|syntax error|command not found' "$T/out")"; fi
+}
 has() { if grep -q -- "$1" "$T/out"; then echo var; else echo yok; fi; }
 finish() { printf '\n%s%s gecti, %s kaldi\n' "${1:-}" "$pass" "$fail"; [ "$fail" = 0 ]; }
 copy_kit() { # hedef

@@ -13,7 +13,7 @@ scan_code() {
 }
 
 cmd_scan() {
-  local dir="${1:-.}" tmp part rc found=0 broken=0 parts="" title summary=""
+  local dir="${1:-.}" part rc found=0 broken=0 parts="" title summary=""
   [ -d "$dir" ] || die "$(T "klasor yok" "no such folder"): $dir"
   cd "$dir" || exit 2
   if has_component gitleaks; then
@@ -25,10 +25,11 @@ cmd_scan() {
   if has_component opengrep; then tool opengrep >/dev/null || exit 2; parts="$parts code"; fi
   [ -n "$parts" ] || die "$(T "tarama araci secilmemis" "no scanner selected"): oneshot setup"
 
-  tmp="$(mktemp -d)"; trap 'rm -rf "$tmp"' EXIT
+  # Cikis tuzagi islev bittikten sonra calisir; degisken bu yuzden yerel degil.
+  SCAN_TMP="$(mktemp -d)"; trap 'rm -rf "$SCAN_TMP"' EXIT
   say "$(T Taraniyor Scanning): $PWD"
   for part in $parts; do
-    ( "scan_$part" > "$tmp/$part" 2>&1; echo $? > "$tmp/$part.rc" ) &
+    ( "scan_$part" > "$SCAN_TMP/$part" 2>&1; echo $? > "$SCAN_TMP/$part.rc" ) &
   done
   wait
 
@@ -40,14 +41,14 @@ cmd_scan() {
       code) title="$(T "Kod hatalari" "Code flaws")" ;;
     esac
     # Calisma hatasi hicbir zaman "temiz" sayilmaz.
-    rc="$(cat "$tmp/$part.rc" 2>/dev/null)"
+    rc="$(cat "$SCAN_TMP/$part.rc" 2>/dev/null)"
     case "$part:$rc" in
       *:0) rc="$(T TEMIZ CLEAN)" ;;
       *:1) rc="$(T BULGU FOUND)"; found=1 ;;
       packages:128) rc="$(T ATLANDI SKIPPED)" ;;
       *) rc="$(T HATA ERROR)"; broken=1 ;;
     esac
-    case "$rc" in TEMIZ|CLEAN|ATLANDI|SKIPPED) ;; *) say ""; say "== $title"; cat "$tmp/$part" ;; esac
+    case "$rc" in TEMIZ|CLEAN|ATLANDI|SKIPPED) ;; *) say ""; say "== $title"; cat "$SCAN_TMP/$part" ;; esac
     summary="$summary$(printf '  %-10s %s' "[$rc]" "$title")"$'\n'
   done
   say ""; T OZET SUMMARY; printf '%s' "$summary"

@@ -30,7 +30,8 @@ run "$K/bin/opengrep$EXE" test --config "$K/rules" "$K/tests/rules"; check "kod 
 want="$(grep -rho 'ruleid:' "$K/tests/rules" | wc -l | tr -d ' ')"
 got="$("$K/bin/opengrep$EXE" scan --quiet --json --config "$K/rules" "$ROOT/tests/rules" | grep -o '"check_id"' | wc -l | tr -d ' ')"
 check "kurallar $want hatanin hepsini buluyor" "$want" "$got"
-run "$K/oneshot" scan "$P"; check "temiz proje 0 doner" 0 $rc
+mkdir "$T/gecici"; TMPDIR="$T/gecici" run "$K/oneshot" scan "$P"; check "temiz proje 0 doner" 0 $rc
+check "tarama gecici dosya birakmaz" "" "$(ls -A "$T/gecici")"
 git init -q "$T/kotu"; cp "$ROOT/tests/rules/python.py" "$T/kotu/app.py"
 cat > "$T/kotu/package-lock.json" <<'EOF'
 {"name":"t","version":"1.0.0","lockfileVersion":3,"packages":{

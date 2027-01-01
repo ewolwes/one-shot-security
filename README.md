@@ -9,7 +9,7 @@ Projenize tek komutla kurulan, ücretsiz ve açık kaynak güvenlik paketi. Kodu
 Proje klasörünüzde:
 
 ```bash
-git clone --depth 1 --branch v1.1.0 https://github.com/ewolwes/one-shot-security.git .oneshot
+git clone --depth 1 --branch v1.1.1 https://github.com/ewolwes/one-shot-security.git .oneshot
 ./.oneshot/install.sh
 ```
 

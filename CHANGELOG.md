@@ -1,5 +1,9 @@
 # Değişiklikler / Changelog
 
+## 1.1.1
+
+- Tarama artık geçici klasörünü siliyor ve sonunda hata satırı yazmıyor. / The scan now removes its temporary folder and no longer prints an error line at the end.
+
 ## 1.1.0
 
 - Sorularla kurulum: dil, parça seçimi, açıklamalı ayarlar, ilerleme animasyonu. / Guided setup: language, parts, explained settings, progress animation.
