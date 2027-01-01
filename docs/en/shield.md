@@ -3,7 +3,7 @@
 [Türkçe](../tr/kalkan.md) | **English**
 
 > [!CAUTION]
-> The automated shield test has not been run yet. Do not use it in production until it passes.
+> The filtering tests passed with the same image and settings (21/21), but starting it with Docker has not been tested yet. Do not use it in production until that passes too.
 
 ![How the shield filters a request](../img/shield-en.png)
 

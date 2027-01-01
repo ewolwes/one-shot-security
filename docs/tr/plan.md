@@ -33,7 +33,8 @@ Alınmayanlar:
 | ClamAV virüs taraması | Yapılacak |
 | Linux x64 uçtan uca test (`tests/run.sh`) | 31/31 geçti |
 | Linux ARM, macOS, Windows | Çalıştırılacak |
-| Kalkan (`tests/shield.sh`) | Çalıştırılacak |
+| Kalkan (`tests/shield.sh`), Docker'sız | 21/21 geçti |
+| Kalkan, Docker ile | Çalıştırılacak |
 
 Bütün satırlar tamamlanınca v1.0.0 yayımlanır.
 

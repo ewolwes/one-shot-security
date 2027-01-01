@@ -74,7 +74,8 @@ Bir araç çalışmazsa sonuç "temiz" sayılmaz, `[HATA]` yazılır.
 |---|---|
 | Linux x64: kurulum, tarama, git kancası, yedek | 31 testin 31'i geçti (1 Ocak 2027) |
 | Linux ARM, macOS, Windows | Testi yazıldı, henüz çalıştırılmadı |
-| Kalkan (Docker) | Testi yazıldı, henüz çalıştırılmadı. Canlıda kullanmayın |
+| Kalkan: engelleme, hız sınırı, çerezler | 21 testin 21'i geçti (aynı imaj ve ayarlar, Linux x64, Docker'sız) |
+| Kalkan: Docker ile başlatma | Henüz çalıştırılmadı. Canlıda kullanmayın |
 
 Testleri kendiniz çalıştırabilirsiniz: `tests/run.sh` ve `tests/shield.sh`.
 

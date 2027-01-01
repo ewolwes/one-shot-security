@@ -67,7 +67,8 @@ The installer downloads the first four. The fifth is a Docker image, downloaded 
 |---|---|
 | Linux x64: install, scan, git hook, backup | 31 of 31 tests passed (1 January 2027) |
 | Linux ARM, macOS, Windows | Test written, not run yet |
-| Shield (Docker) | Test written, not run yet. Do not use in production |
+| Shield: blocking, rate limits, cookies | 21 of 21 tests passed (same image and settings, Linux x64, without Docker) |
+| Shield: starting with Docker | Not run yet. Do not use in production |
 
 You can run the tests yourself: `tests/run.sh` and `tests/shield.sh`.
 

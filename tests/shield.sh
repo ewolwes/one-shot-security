@@ -10,6 +10,7 @@ code() { curl -s -o /dev/null -w '%{http_code}' --max-time 20 "$@"; }
 
 python3 "$ROOT/tests/backend.py" & app=$!
 trap 'kill $app; "$ROOT/oneshot" shield stop >/dev/null 2>&1' EXIT
+for _ in $(seq 1 50); do curl -s -o /dev/null http://127.0.0.1:9000/ && break; sleep 0.2; done
 if ! "$ROOT/oneshot" shield http://localhost:9000; then
   BACKEND=x docker compose -f "$ROOT/shield/compose.yaml" logs | tail -n 60; exit 1
 fi

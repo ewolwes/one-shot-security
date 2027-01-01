@@ -33,7 +33,8 @@ Left out:
 | ClamAV virus scan | To do |
 | Linux x64 end-to-end test (`tests/run.sh`) | 31/31 passed |
 | Linux ARM, macOS, Windows | To be run |
-| Shield (`tests/shield.sh`) | To be run |
+| Shield (`tests/shield.sh`), without Docker | 21/21 passed |
+| Shield, with Docker | To be run |
 
 v1.0.0 is published when every row is done.
 

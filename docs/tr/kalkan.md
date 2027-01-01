@@ -3,7 +3,7 @@
 **Türkçe** | [English](../en/shield.md)
 
 > [!CAUTION]
-> Kalkanın otomatik testi henüz çalıştırılmadı. Test geçene kadar canlıda kullanmayın.
+> Kalkanın süzme testleri aynı imaj ve ayarlarla geçti (21/21), ama Docker ile başlatma henüz denenmedi. O da geçene kadar canlıda kullanmayın.
 
 ![Kalkan isteği nasıl süzer](../img/shield-tr.png)
 
