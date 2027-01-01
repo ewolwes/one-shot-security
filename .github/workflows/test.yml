@@ -4,12 +4,15 @@ on:
     branches: [main]
     paths-ignore: ["**.md", "docs/**"]
   pull_request:
+  workflow_call:
+    inputs:
+      ref: {type: string, required: true}
   schedule:
     - cron: "17 5 * * 1"
 permissions:
   contents: read
 concurrency:
-  group: test-${{ github.ref }}
+  group: ${{ github.workflow }}-testler-${{ github.ref }}
   cancel-in-progress: true
 jobs:
   kaynak:
@@ -18,8 +21,8 @@ jobs:
     timeout-minutes: 15
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with: {persist-credentials: false}
-      - run: shellcheck install.sh oneshot tests/*.sh
+        with: {persist-credentials: false, ref: "${{ inputs.ref }}"}
+      - run: shellcheck -x install.sh oneshot lib/*.sh tests/*.sh
       - name: Yayinci kaydiyla karsilastir
         env: {GH_TOKEN: "${{ github.token }}"}
         run: tests/upstream.sh "$RUNNER_TEMP/dl"
@@ -45,21 +48,48 @@ jobs:
       run: {shell: bash}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with: {persist-credentials: false}
-      - if: runner.os != 'Windows'
-        run: ./install.sh
-      - if: runner.os == 'Windows'
-        shell: cmd
-        run: install.cmd
+        with: {persist-credentials: false, ref: "${{ inputs.ref }}"}
       - run: tests/run.sh
       - if: runner.os == 'Windows'
         shell: cmd
-        run: oneshot.cmd verify
+        run: |
+          call install.cmd --yes
+          if errorlevel 1 exit /b 1
+          oneshot.cmd verify
   kalkan:
     name: WAF kalkani
     runs-on: ubuntu-24.04
     timeout-minutes: 15
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with: {persist-credentials: false}
+        with: {persist-credentials: false, ref: "${{ inputs.ref }}"}
       - run: tests/shield.sh
+  sunucu:
+    name: fail2ban ${{ matrix.imaj }}
+    strategy:
+      fail-fast: false
+      matrix:
+        imaj: ["debian:13", "debian:12", "ubuntu:24.04"]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with: {persist-credentials: false, ref: "${{ inputs.ref }}"}
+      - run: tests/fail2ban.sh "${{ matrix.imaj }}"
+  yayin:
+    name: Yeni surumu yayimla
+    needs: [kaynak, kurulum, kalkan, sunucu]
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with: {persist-credentials: false}
+      - env: {GH_TOKEN: "${{ github.token }}"}
+        run: |
+          v="$(cat VERSION)"
+          if gh release view "v$v" >/dev/null 2>&1; then echo "v$v zaten yayinda"; exit 0; fi
+          awk -v h="## $v" '$0==h{on=1; next} /^## /{on=0} on' CHANGELOG.md > "$RUNNER_TEMP/not.md"
+          gh release create "v$v" --target "$GITHUB_SHA" --title "v$v" --notes-file "$RUNNER_TEMP/not.md"

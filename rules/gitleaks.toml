@@ -1,0 +1,6 @@
+# Standart kurallar + paketin kendi klasorunu atla. Projenizde .gitleaks.toml varsa o kullanilir.
+[extend]
+useDefault = true
+
+[[allowlists]]
+paths = ['''(^|[\\/])\.oneshot[\\/]''']

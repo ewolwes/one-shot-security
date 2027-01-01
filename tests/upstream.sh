@@ -5,13 +5,13 @@ set -euo pipefail
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 D="${1:?indirme klasoru gerekli}"; mkdir -p "$D"
 declare -A REPO=([opengrep]=opengrep/opengrep [gitleaks]=gitleaks/gitleaks [osv-scanner]=google/osv-scanner [restic]=restic/restic)
-declare -A SUMS=([gitleaks]=gitleaks_8.30.1_checksums.txt [osv-scanner]=osv-scanner_SHA256SUMS [restic]=SHA256SUMS)
+declare -A SUMS=([gitleaks]=gitleaks_SURUM_checksums.txt [osv-scanner]=osv-scanner_SHA256SUMS [restic]=SHA256SUMS)
 # restic belgesindeki herkese acik GPG parmak izi
 RESTIC_PARMAK_IZI=CF8F18F2844575973F79D4E191A6868BD3F7A907
 
 for t in "${!SUMS[@]}"; do
   v="$(awk -F'\t' -v t="$t" '$1==t{print $2; exit}' "$ROOT/tools.lock")"
-  curl -fsSL -o "$D/$t.sums" "https://github.com/${REPO[$t]}/releases/download/$v/${SUMS[$t]}"
+  curl -fsSL -o "$D/$t.sums" "https://github.com/${REPO[$t]}/releases/download/$v/${SUMS[$t]/SURUM/${v#v}}"
   if [ "$t" = restic ]; then
     curl -fsSL -o "$D/restic.asc" "https://github.com/restic/restic/releases/download/$v/SHA256SUMS.asc"
     GNUPGHOME="$(mktemp -d)"; export GNUPGHOME
@@ -37,3 +37,11 @@ while IFS=$'\t' read -r t v plat url sum; do
   fi
   echo "ok $t $v $plat ($how)"
 done < "$ROOT/tools.lock"
+
+while IFS=$'\t' read -r kanal imaj; do
+  case "$kanal" in \#*|'') continue ;; esac
+  etiket="${imaj#owasp/modsecurity-crs:}"; ozet="${etiket#*@}"; etiket="${etiket%@*}"
+  gelen="$(curl -fsSL "https://hub.docker.com/v2/repositories/owasp/modsecurity-crs/tags/$etiket" | jq -r .digest)"
+  [ "$gelen" = "$ozet" ] || { echo "HATA: $kanal imajinin ozeti Docker Hub kaydiyla ayni degil"; exit 1; }
+  echo "ok kalkan $kanal $etiket (Docker Hub kaydi)"
+done < "$ROOT/shield/images.lock"

@@ -1,0 +1,185 @@
+## scan
+oneshot scan [folder]
+
+Runs three tools at once: gitleaks (passwords and keys), osv-scanner (vulnerable and
+malicious packages), opengrep (code flaws). Default: the current folder.
+
+  oneshot scan .
+  oneshot scan /projects/site
+
+Exit code: 0 clean, 1 findings, 2 a tool failed
+## web
+oneshot web https://site [domain]
+
+Read-only, does not attack the site. Use it only on your own site.
+
+  oneshot web https://www.example.com
+  oneshot web https://panel.example.com example.com
+
+Exit code: 0 fine, 1 something missing, 2 site not reachable
+## shield
+oneshot shield http://host:port     start (settings are saved)
+oneshot shield test                 is it running and blocking
+oneshot shield status | logs | restart | stop
+
+Settings (put them before the command, they are remembered):
+  SHIELD_CHANNEL=lts|current           lts: changes rarely; current: new rules
+  SHIELD_MODE=On|DetectionOnly        DetectionOnly only logs
+  SHIELD_PORT=8080  SHIELD_BIND=127.0.0.1  SHIELD_PARANOIA=1
+  SHIELD_LOGIN_RATE=10                login attempts per minute
+  SHIELD_NETWORK=network              join the Docker network of your app
+  SHIELD_TRUSTED_PROXY=address  SHIELD_REAL_IP_HEADER=X-Real-IP
+
+  SHIELD_MODE=DetectionOnly oneshot shield http://localhost:3000
+  SHIELD_MODE=On SHIELD_CHANNEL=current oneshot shield restart
+
+Your own rules: shield/custom/ (updates leave it alone)
+
+If your app runs in Docker (safest):
+  SHIELD_NETWORK=project_default oneshot shield http://app:3000
+On Linux the shield cannot reach an app that listens on 127.0.0.1; let it
+listen on 172.17.0.1.
+## backup
+oneshot backup [TARGET] [folder]
+
+Prepares the target on first use, makes the backup and verifies it. Asks for
+a password; if you lose it, the backup cannot be opened.
+
+  oneshot backup /mnt/disk/backup .
+
+For unattended use: RESTIC_PASSWORD_FILE=/safe/path
+## restore
+oneshot restore TARGET FOLDER
+
+Unpacks the latest backup. The folder must be empty.
+
+  oneshot restore /mnt/disk/backup restored
+## password
+oneshot password
+
+Asks for the password without showing it and looks it up in known leaks. The
+password is not sent; only the first 5 characters of its hash are.
+## update
+oneshot update            show the new version, ask, then update
+oneshot update --check    only look (exit code 1: new version available)
+oneshot update --yes      update without asking
+
+Renews the tools and the shield rules together. If a hash does not match, or a
+tool or the shield does not run, it returns to the old version by itself.
+shield/custom/ is kept.
+## autoupdate
+oneshot autoupdate on       update every night between 02:00 and 06:00
+oneshot autoupdate status   is it on
+oneshot autoupdate off      turn it off
+
+Off by default. Uses crontab on Linux and macOS, Task Scheduler on Windows.
+Log: oneshot logs update
+## verify
+oneshot verify
+
+Compares the SHA-256 of the installed tools with the record made at install.
+## tool
+oneshot tool NAME [options]
+
+  oneshot tool gitleaks dir . --redact
+  oneshot tool osv-scanner scan source -r .
+  oneshot tool opengrep scan --config .oneshot/rules .
+  oneshot tool restic -r /mnt/disk/backup snapshots
+
+All options of a tool: oneshot tool NAME --help
+## skills
+oneshot skills [folder]
+
+Copies ready-made instructions for AI assistants that support SKILL.md.
+Default folder: .agents/skills in your project. Run it again after an update.
+## gitleaks
+gitleaks: finds passwords and keys. Runs in "oneshot scan" and on every commit.
+
+  oneshot tool gitleaks dir . --redact      search files
+  oneshot tool gitleaks git . --redact      search git history
+
+False alarm: add the comment  gitleaks:allow  at the end of the line.
+## osv-scanner
+osv-scanner: finds known vulnerabilities and malicious versions in your packages.
+
+  oneshot tool osv-scanner scan source -r .
+  oneshot tool osv-scanner scan source -r . --format html --output-file report.html
+## opengrep
+opengrep: finds flawed patterns in code.
+
+  oneshot tool opengrep scan --config .oneshot/rules .
+  oneshot tool opengrep scan --config .oneshot/rules --severity ERROR src/
+
+False alarm: add the comment  nosemgrep  at the end of the line.
+## restic
+restic: encrypted backups. The easy way: oneshot backup / oneshot restore
+
+  oneshot tool restic -r TARGET snapshots                list backups
+  oneshot tool restic -r TARGET check --read-data        verify all data
+  oneshot tool restic -r TARGET restore latest --target restored --include /file
+## main
+One Shot Security
+
+  Scan
+    scan [folder]              scan code, packages and secrets
+    web https://site [domain]  check HTTPS, headers, cookies, email and DNS
+    password                   check whether a password has leaked
+
+  Protect
+    shield http://host:port    put a WAF and rate limits in front of your app (Docker)
+    fail2ban on|off|status     ban attacking addresses: SSH and web (Linux server)
+    backup TARGET [folder]     make an encrypted backup
+    restore TARGET FOLDER      unpack the latest backup
+
+  Maintain
+    setup                      change settings with questions, add or remove parts
+    logs [report]              what happened, who was blocked
+    update                     move to the new version, roll back on failure
+    autoupdate on|off|status   update automatically every day
+    verify                     check that installed tools were not altered
+    tool NAME ...              run one tool directly
+    skills [folder]            ready-made skills for AI assistants
+    version                    show the version
+
+Details: oneshot help COMMAND  (or gitleaks, osv-scanner, opengrep, restic)
+Turkce: ONESHOT_LANG=tr oneshot help
+## setup
+oneshot setup
+
+Opens the setup questions again. Enter keeps the standard value.
+Settings are stored in .oneshot/settings.conf:
+
+  ONESHOT_COMPONENTS      installed parts
+  ONESHOT_LOG_DAYS        90     days to keep logs
+  ONESHOT_SYSLOG          no     yes: events also go to the system log
+  SCAN_LEVEL              all    error: only clear code flaws
+  BACKUP_TARGET                  backup target
+  SHIELD_*                       oneshot help shield
+  F2B_MAXRETRY            5      failed attempts before a ban
+  F2B_FINDTIME            10m    time window for attempts
+  F2B_BANTIME             10m    length of the first ban
+  F2B_ALLOW                      addresses that are never banned
+  F2B_WEB                 no     yes: also ban attackers of the shield
+
+Without questions: ./install.sh --yes --with shield,fail2ban
+## logs
+oneshot logs                     recent activity
+oneshot logs report              blocked and banned addresses
+oneshot logs scan                output of the last scan (web, backup, update ...)
+oneshot logs shield|fail2ban     live protection logs
+oneshot logs export FILE.tar.gz  pack the logs with their checksum
+
+Folder: .oneshot/monitor/logs. Logs contain IP addresses.
+## fail2ban
+oneshot fail2ban on [address ...]   protect SSH and the shield (Debian, Ubuntu; sudo)
+oneshot fail2ban test               does a ban really take effect
+oneshot fail2ban status             who is banned
+oneshot fail2ban unban ADDRESS      lift a ban
+oneshot fail2ban off                remove our settings
+
+SSH: 5 failed attempts in 10 minutes. Web: 10 blocked requests in 10 minutes.
+Bans start at 10 minutes and grow up to 1 week for repeat offenders.
+To change: oneshot setup, or
+  F2B_MAXRETRY=3 F2B_BANTIME=1h oneshot fail2ban on
+The address you are connected from is never banned. Locked out? Run
+"fail2ban unban" from the server console.
