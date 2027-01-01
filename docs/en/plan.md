@@ -22,6 +22,7 @@
 Left out:
 
 - **Trivy**: it was compromised in March 2026 and a malicious version was published ([advisory](https://github.com/aquasecurity/trivy/security/advisories/GHSA-69fq-xp46-6x23)). It was cleaned up later, but OSV-Scanner already covers package scanning.
+- **CrowdSec**: a good tool, but here it would do the same job as fail2ban. It needs separate services and by default sends attack data to its own central service. If you already use it, keep it and leave the `fail2ban` part out.
 - **Nuclei**: left out because it can be used against sites without permission.
 
 ## 3. Verification

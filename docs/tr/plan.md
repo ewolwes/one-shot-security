@@ -22,6 +22,7 @@
 Alınmayanlar:
 
 - **Trivy**: Mart 2026'da ele geçirildi ve zararlı sürüm yayımlandı ([duyuru](https://github.com/aquasecurity/trivy/security/advisories/GHSA-69fq-xp46-6x23)). Sonradan temizlendi, ama paket taramasını OSV-Scanner zaten yapıyor.
+- **CrowdSec**: iyi bir araçtır, ama burada fail2ban ile aynı işi yapardı. Ayrı servisler ister ve varsayılan ayarda saldırı bilgisini kendi merkezine gönderir. Zaten kullanıyorsanız onda kalın, `fail2ban` parçasını seçmeyin.
 - **Nuclei**: izinsiz sitelere karşı kullanılabildiği için alınmadı.
 
 ## 3. Doğrulama
