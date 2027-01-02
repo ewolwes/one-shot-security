@@ -37,4 +37,4 @@ Alınmayanlar:
 | Kalkan, Docker ile (`tests/shield.sh`) | Geçti |
 | fail2ban: Debian 12, Debian 13, Ubuntu 24.04 (`tests/fail2ban.sh`) | Geçti |
 
-Bu testler GitHub Actions'ta her kod değişikliğinde ve her pazartesi çalışır. Sürüm, testlerin hepsi geçince kendiliğinden yayımlanır. Tek istisna 1.2.0: Apple işlemcili Mac testi yayından sonra yapıldı ve geçti. Sürüm yenileme: [Güncelleme](guncelleme.md)
+Bu testler GitHub Actions'ta her kod değişikliğinde ve her pazartesi çalışır. Sürüm, testlerin hepsi geçince kendiliğinden yayımlanır. İki istisna var, GitHub Apple işlemcili Mac veremediği için: 1.2.0 orada yayından sonra denendi ve geçti, 1.2.1 orada denenmeden yayımlandı. Sürüm yenileme: [Güncelleme](guncelleme.md)

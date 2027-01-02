@@ -5,6 +5,7 @@
 - Belgeler: menü, bütün ayarlar, bütün komutlar ve hazır ayar şablonu (`settings.example.conf`). / Docs: menu, all settings, all commands and a ready settings template (`settings.example.conf`).
 - Yardımda yanlış alarm işaretleri düzeltildi: `gitleaks:allow` ve `nosemgrep` küçük harfle yazılır. / Fixed the false alarm markers in the help: `gitleaks:allow` and `nosemgrep` are lower case.
 - Belgelerin programla aynı kaldığını denetleyen testler. / Tests that keep the docs in step with the program.
+- Not: 1.2.1, Apple işlemcili (M serisi) Mac'lerde denenmedi, GitHub boş test makinesi veremedi. 1.2.0 orada denendi ve geçti. Intel Mac, Linux ve Windows testleri geçti. / Note: 1.2.1 was not tested on Apple silicon (M series) Macs because GitHub had no free test machine. 1.2.0 was tested there and passed. Intel Mac, Linux and Windows tests passed.
 
 ## 1.2.0
 
