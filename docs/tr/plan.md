@@ -38,4 +38,4 @@ Alınmayanlar:
 | fail2ban: Debian 12, Debian 13, Ubuntu 24.04 (`tests/fail2ban.sh`) | Geçti |
 | Sunucu denetimi ve ağ geçidi: aynı üç sistem (`tests/server.sh`) | Geçti |
 
-Bu testler GitHub Actions'ta her kod değişikliğinde ve her pazartesi çalışır. Sürüm, testlerin hepsi geçince kendiliğinden yayımlanır. İstisna, GitHub Apple işlemcili Mac veremediği zamanlardır: 1.2.0 orada yayından sonra denendi ve geçti, 1.2.1 ve 1.3.0 orada denenmeden yayımlandı. Sürüm yenileme: [Güncelleme](guncelleme.md)
+Bu testler GitHub Actions'ta her kod değişikliğinde ve her pazartesi çalışır. Sürüm, testlerin hepsi geçince kendiliğinden yayımlanır. İstisna, GitHub Apple işlemcili Mac veremediği zamanlardır: 1.2.0 orada yayından sonra denendi ve geçti, 1.2.1, 1.3.0 ve 1.4.0 orada denenmeden yayımlandı. Sürüm yenileme: [Güncelleme](guncelleme.md)

@@ -38,4 +38,4 @@ Left out:
 | fail2ban: Debian 12, Debian 13, Ubuntu 24.04 (`tests/fail2ban.sh`) | Passed |
 | Server check and gateway: the same three systems (`tests/server.sh`) | Passed |
 
-These tests run on GitHub Actions after every code change and every Monday. A release is published automatically when all of them pass. The exception is when GitHub has no free Apple silicon Mac: 1.2.0 was tested there after the release and passed, 1.2.1 and 1.3.0 were released without that test. Version updates: [Updates](updates.md)
+These tests run on GitHub Actions after every code change and every Monday. A release is published automatically when all of them pass. The exception is when GitHub has no free Apple silicon Mac: 1.2.0 was tested there after the release and passed, 1.2.1, 1.3.0 and 1.4.0 were released without that test. Version updates: [Updates](updates.md)

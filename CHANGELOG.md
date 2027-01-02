@@ -5,6 +5,8 @@
 - Sunucu, bilgisayar, bağlantı ve geçit denetimleri kurulum menüsünde; her birinin kendi ayarı var. / Server, computer, link and gateway checks are in the setup menu, each with its own settings.
 - `server on`: sunucu denetimi her gün veya her hafta kendiliğinden çalışır. / The server check can run by itself every day or week.
 - İzin verilen portlar, atlanan bölümler, kendi engel listeniz, geçit denetim süresi. / Allowed ports, skipped sections, your own block list, gateway interval.
+- Bütün araçlar çıkarılınca kurulumun sessizce durması düzeltildi. / Fixed the installation stopping silently when all tools were removed.
+- Not: 1.4.0, Apple işlemcili (M serisi) Mac'lerde denenmedi, GitHub boş test makinesi veremedi. Intel Mac, Linux ve Windows testleri geçti. / Note: 1.4.0 was not tested on Apple silicon (M series) Macs because GitHub had no free test machine. Intel Mac, Linux and Windows tests passed.
 
 ## 1.3.0
 
