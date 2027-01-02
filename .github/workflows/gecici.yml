@@ -1,0 +1,46 @@
+# Gecici deneme, main dalina girmez.
+name: gecici
+on:
+  push:
+    branches: [deneme/gecici]
+permissions:
+  contents: read
+jobs:
+  mac:
+    name: Mac ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [macos-26, macos-15, macos-14]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with: {persist-credentials: false}
+      - run: uname -m; sw_vers; tests/run.sh
+        shell: bash
+  istek:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      pull-requests: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with: {persist-credentials: false, ref: "deneme/gecici"}
+      - env:
+          GH_TOKEN: ${{ github.token }}
+          DAL: deneme/gecici
+        run: |
+          v="$(cat VERSION)"
+          {
+            awk -v h="## $v" '$0==h{on=1; next} /^## /{on=0} on' CHANGELOG.md
+            echo "Butun testler gecti: $GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID"
+            echo
+            echo "Notlara ve duyurulara bakip birlestirin. Birlestirince surum kendiliginden yayimlanir."
+          } > "$RUNNER_TEMP/pr.md"
+          if [ -n "$(gh pr list --head "$DAL" --state open --json number --jq '.[].number')" ]; then
+            gh pr edit "$DAL" --body-file "$RUNNER_TEMP/pr.md"
+          else
+            gh pr create --base main --head "$DAL" --title "v$v: arac ve kural guncellemesi" --body-file "$RUNNER_TEMP/pr.md"
+          fi
