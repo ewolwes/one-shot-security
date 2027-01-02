@@ -51,7 +51,7 @@ map \$uri \$oss_login {
 }
 map \$uri \$oss_skip {
     default "";
-    "~^(/robots\.txt|/favicon\.ico|/\.well-known/|/\.oneshot/verify\$${skip:+|$skip})" skip;
+    "~^(/healthz\$|/robots\.txt|/favicon\.ico|/\.well-known/|/\.oneshot/verify\$${skip:+|$skip})" skip;
 }
 map "\$request_method:\$oss_login:\$oss_skip:\$http_accept" \$oss_gate {
     default "";

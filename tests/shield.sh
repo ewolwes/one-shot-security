@@ -84,7 +84,7 @@ while not hashlib.sha256(f"{sys.argv[1]}.{n}".encode()).hexdigest().startswith("
 print(f"{sys.argv[1]}.{n}")' "$is"
 }
 gec() { curl -s -D - -o /dev/null --data "$1" "$U/.oneshot/verify" | tr -d '\r' | sed -nE 's/^[Ss]et-[Cc]ookie: (oss_check=[^;]*).*/\1/p'; }
-export SHIELD_MODE=On SHIELD_LOGIN_RATE=600
+export SHIELD_MODE=On SHIELD_LOGIN_RATE=6000
 SHIELD_BACKEND=http://localhost:9000 run "$K/install.sh" --yes --with bot-check,login-guard; check "bot kontrolu ve giris alanlari kurulumu" 0 $rc
 run "$K/oneshot" shield test; check "shield test bot kontrolunu de dener" "0 var" "$rc $(has 'Bot kontrolu giris')"
 check "giris sayfasi kontrol ister, diger sayfalar acik" "403 200 200" "$(sayfa "$U/login") $(sayfa "$U/") $(code "$U/login.css")"

@@ -88,7 +88,7 @@ settings_load() {
 settings_check() {
   local k
   for k in $SETTING_KEYS; do
-    [ -z "${!k}" ] || valid_setting "$k" "${!k}" || die "$(T "Gecersiz ayar" "Invalid setting"): $k$(case "$k" in *SECRET) ;; *) echo "=${!k}" ;; esac)"
+    [ -z "${!k}" ] || valid_setting "$k" "${!k}" || die "$(T "Gecersiz ayar" "Invalid setting"): $k$(case "$k" in (*SECRET) ;; (*) echo "=${!k}" ;; esac)"
   done
 }
 
