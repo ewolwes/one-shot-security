@@ -3,7 +3,7 @@
 **Türkçe** | [English](../en/install.md)
 
 ```bash
-git clone --depth 1 --branch v1.1.1 https://github.com/ewolwes/one-shot-security.git .oneshot
+git clone --depth 1 --branch stable https://github.com/ewolwes/one-shot-security.git .oneshot
 ./.oneshot/install.sh
 ```
 
