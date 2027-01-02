@@ -11,6 +11,9 @@ Her komut `./.oneshot/oneshot` ile başlar, Windows'ta `.oneshot\oneshot.cmd` il
 | **Tarama** | |
 | `scan [klasör]` | Kod hatası, açıklı paket ve gizli bilgi arar |
 | `web https://example.com [alan-adı]` | HTTPS, başlık, çerez, e-posta ve DNS ayarlarını denetler |
+| `server` | [VPS denetimi](sunucu-denetimi.md): SSH, güvenlik duvarı, portlar, güncelleme, değiştirilmiş dosyalar |
+| `device` | Sunucuya bağlandığınız bilgisayarı denetler |
+| `link "https://..."` | Şüpheli bağlantıyı açmadan zararlı adres listesinde arar |
 | `password` | Parola bilinen sızıntılarda var mı bakar |
 | **[Kalkan](kalkan.md)** | |
 | `shield http://localhost:3000` | Uygulamanın önüne kalkan koyar |
@@ -25,13 +28,15 @@ Her komut `./.oneshot/oneshot` ile başlar, Windows'ta `.oneshot\oneshot.cmd` il
 | `fail2ban status` | Kimler yasaklı |
 | `fail2ban unban ADRES` | Yasağı kaldırır |
 | `fail2ban off` | Bu paketin ayarını kaldırır |
+| **[Ağ geçidi](sunucu-denetimi.md#ağ-geçidi-uyarısı)** | |
+| `gateway on` | Geçidin donanım adresi değişirse haber verir. `status` ve `off` da olur |
 | **Yedek** | |
 | `backup [HEDEF] [klasör]` | Şifreli yedek alır ve doğrular |
 | `restore HEDEF KLASÖR` | Son yedeği boş bir klasöre açar |
 | **[Kayıtlar](kayitlar.md)** | |
 | `logs` | Son işlemler |
 | `logs report` | Engellenen ve yasaklanan adresler |
-| `logs scan` | Son taramanın çıktısı. `web`, `backup`, `restore`, `update`, `verify`, `autoupdate` da olur |
+| `logs scan` | Son taramanın çıktısı. `web`, `server`, `device`, `backup`, `restore`, `update`, `verify`, `autoupdate` da olur |
 | `logs shield` | Kalkanın son kayıtları. `fail2ban` da olur |
 | `logs export olay.tar.gz` | Kayıtları SHA-256 özetiyle paketler |
 | **Bakım** | |

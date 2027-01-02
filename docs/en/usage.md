@@ -11,6 +11,9 @@ Every command starts with `./.oneshot/oneshot`, on Windows with `.oneshot\onesho
 | **Scanning** | |
 | `scan [folder]` | Looks for code flaws, vulnerable packages and secrets |
 | `web https://example.com [domain]` | Checks HTTPS, headers, cookies, email and DNS |
+| `server` | [VPS check](server-check.md): SSH, firewall, ports, updates, altered files |
+| `device` | Checks the computer you use to reach the server |
+| `link "https://..."` | Looks up a suspicious link in the list of malicious addresses without opening it |
 | `password` | Checks whether a password is in known leaks |
 | **[Shield](shield.md)** | |
 | `shield http://localhost:3000` | Puts the shield in front of your app |
@@ -25,13 +28,15 @@ Every command starts with `./.oneshot/oneshot`, on Windows with `.oneshot\onesho
 | `fail2ban status` | Who is banned |
 | `fail2ban unban ADDRESS` | Lifts a ban |
 | `fail2ban off` | Removes the settings of this toolkit |
+| **[Gateway](server-check.md#gateway-alert)** | |
+| `gateway on` | Reports a change of the gateway's hardware address. Also `status` and `off` |
 | **Backup** | |
 | `backup [TARGET] [folder]` | Makes and verifies an encrypted backup |
 | `restore TARGET FOLDER` | Unpacks the latest backup into an empty folder |
 | **[Logs](logs.md)** | |
 | `logs` | Recent activity |
 | `logs report` | Blocked and banned addresses |
-| `logs scan` | Output of the last scan. Also `web`, `backup`, `restore`, `update`, `verify`, `autoupdate` |
+| `logs scan` | Output of the last scan. Also `web`, `server`, `device`, `backup`, `restore`, `update`, `verify`, `autoupdate` |
 | `logs shield` | Latest shield logs. Also `fail2ban` |
 | `logs export incident.tar.gz` | Packs the logs with a SHA-256 checksum |
 | **Maintenance** | |

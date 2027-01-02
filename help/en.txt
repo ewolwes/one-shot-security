@@ -71,6 +71,42 @@ oneshot restore TARGET FOLDER
 Unpacks the latest backup. The folder must be empty.
 
   oneshot restore /mnt/disk/backup restored
+## server
+oneshot server
+
+Checks a Linux server (VPS). Read only, it changes no setting; it asks for
+admin rights so that it can read.
+
+  SSH          Password login, root login
+  Network      Firewall, ports open to the outside, banning
+  Updates      Automatic security updates, pending reboot
+  Passwords    Altered SSH, PAM and sudo files, injected code
+  Accounts     Accounts with root rights or no password, SSH keys, new tasks
+
+Exit code: 0 fine, 1 something is missing.
+## device
+oneshot device
+
+Checks the computer you use to reach the server: open Wi-Fi networks, disk
+encryption, screen lock, programs that start by themselves. Read only.
+Works on Linux, macOS and Windows.
+## link
+oneshot link ADDRESS
+
+Looks up a link from a text message or email in the official Turkish list of
+malicious addresses (siberguvenlik.gov.tr) without opening it. Only the site
+name is sent. Put the address in quotes:
+
+  oneshot link "https://parcel.example/track?id=1"
+
+Not being on the list does not mean it is safe. Exit code: 0 not listed,
+1 listed, 2 no result.
+## gateway
+oneshot gateway on|off|status
+
+Checks the hardware address (MAC) of the gateway every 5 minutes. A change is
+written to "oneshot logs" and the system log. It reports ARP spoofing, it does
+not stop it. For Linux, uses crontab.
 ## password
 oneshot password
 
@@ -140,11 +176,15 @@ One Shot Security
   Scan
     scan [folder]              Scan code, packages and secrets
     web https://site [domain]  Check HTTPS, headers, cookies, email and DNS
+    server                     Security check of a server (VPS)
+    device                     Check of the admin's own computer
+    link ADDRESS               Is a suspicious link on the list of malicious addresses
     password                   Check whether a password has leaked
 
   Protect
     shield http://host:port    Put a WAF and rate limits in front of your app (Docker)
     fail2ban on|off|status     Ban attacking addresses: SSH and web (Linux server)
+    gateway on|off|status      Report a changed gateway: ARP spoofing (Linux)
     backup TARGET [folder]     Make an encrypted backup
     restore TARGET FOLDER      Unpack the latest backup
 

@@ -17,6 +17,7 @@ Dosyalar projenizde `.agents/skills` klasörüne kopyalanır. Yardımcınız ba�
 | `oneshot-web-audit` | Siteyi denetler, eklenecek ayarı yazar | "sitemi kontrol et" |
 | `oneshot-shield` | Kalkanı kurar, yanlış alarmı düzeltir | "kalkan formu engelliyor" |
 | `oneshot-login` | Giriş sayfasına bot ve alan kontrolü ekler | "giriş sayfamı botlardan koru" |
+| `oneshot-server` | Sunucuyu, bilgisayarı ve şüpheli bağlantıyı denetler | "VPS'im güvenli mi" |
 | `oneshot-fail2ban` | Saldıran adresi yasaklar, yasağı kaldırır | "sunucuma saldırı var" |
 | `oneshot-logs` | Kayıtları okur, olay paketi hazırlar | "kim saldırdı" |
 | `oneshot-backup` | Yedek alır, geri yüklemeyi dener | "yedek al" |

@@ -17,6 +17,7 @@ The files are copied to `.agents/skills` in your project. If your assistant uses
 | `oneshot-web-audit` | Audits the site, writes the settings to add | "check my site" |
 | `oneshot-shield` | Sets up the shield, fixes false alarms | "the shield blocks my form" |
 | `oneshot-login` | Adds a bot check and field checks to the login page | "protect my login page from bots" |
+| `oneshot-server` | Checks the server, computer and suspicious links | "is my VPS secure" |
 | `oneshot-fail2ban` | Bans attackers, lifts bans | "my server is under attack" |
 | `oneshot-logs` | Reads logs, prepares an incident package | "who attacked us" |
 | `oneshot-backup` | Makes backups, tests the restore | "make a backup" |

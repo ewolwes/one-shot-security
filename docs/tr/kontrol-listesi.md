@@ -2,7 +2,7 @@
 
 **Türkçe** | [English](../en/checklist.md)
 
-Bu saldırıları bir program engelleyemez. Her maddeyi bir kişiye verin ve tarih yazın.
+Bu saldırıları bir program tek başına engelleyemez. Bir kısmını [denetleyen komutlar](sunucu-denetimi.md) vardır, ekip için [hazır yönerge](ekip-yonergesi.md) kullanabilirsiniz. Her maddeyi bir kişiye verin ve tarih yazın.
 
 ## Oltalama: Phishing, Spear Phishing, Smishing
 

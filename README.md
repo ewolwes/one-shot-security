@@ -36,6 +36,7 @@ Kurulum dilinizi sorar, neyi kuracağınızı seçtirir ve yalnız gerekli ayarl
 ./.oneshot/oneshot scan .                         # kodu, paketleri, gizli bilgileri tara
 ./.oneshot/oneshot web https://siteniz.com        # site ayarlarını denetle
 ./.oneshot/oneshot shield http://localhost:3000   # SQL Injection ve XSS'e karşı kalkan
+./.oneshot/oneshot server                         # sunucuyu (VPS) denetle
 ./.oneshot/oneshot fail2ban on                    # saldıran adresi yasakla
 ./.oneshot/oneshot logs report                    # kim engellendi
 ./.oneshot/oneshot help                           # kısa, örnekli yardım
@@ -87,12 +88,14 @@ Ayrı Docker ağları, kapalı portlar ve sunucu ayarları için adım adım anl
 | [Güvenli sistem rehberi](docs/tr/guvenli-sistem.md) | Docker ağları, sunucu, OWASP Top 10: adım adım |
 | [Kalkan](docs/tr/kalkan.md) | WAF ayarları, yanlış alarm, kendi kurallarınız |
 | [Giriş koruması](docs/tr/giris-koruma.md) | Bot kontrolü, Cloudflare Turnstile, kullanıcı adı ve parola denetimi |
+| [Sunucu denetimi](docs/tr/sunucu-denetimi.md) | VPS, yönetici bilgisayarı, ağ geçidi, şüpheli bağlantı |
+| [Ekip yönergesi](docs/tr/ekip-yonergesi.md) | Yazdırılıp imzalatılan tek sayfa |
 | [fail2ban](docs/tr/fail2ban.md) | Yasak ayarları, dışarıda kalırsanız |
 | [Kayıtlar](docs/tr/kayitlar.md) | Her araç için kayıt yöntemi, olay anında yapılacaklar |
 | [Güncelleme](docs/tr/guncelleme.md) | Araçlar, WAF kuralları, yeni saldırı çıkınca |
 | [Hazır skill'ler](docs/tr/skiller.md) | Yapay zekâ yardımcınıza iş yaptırma |
 | [Saldırı tablosu](docs/tr/saldirilar.md) | 25 saldırı, yapılan iş, kalan risk |
-| [Kontrol listesi](docs/tr/kontrol-listesi.md) | Programla çözülmeyen saldırılar |
+| [Kontrol listesi](docs/tr/kontrol-listesi.md) | Programın tek başına çözemediği saldırılar |
 | [Araç seçimi](docs/tr/plan.md) | Sürümler, doğrulama, testler |
 
 ## Test durumu
@@ -103,7 +106,7 @@ Her kod değişikliğinde ve her pazartesi GitHub Actions'ta çalışır:
 |---|---|
 | Kurulum, tarama, kayıt, yedek, güncelleme, sorular | Linux x64, Linux ARM, macOS Intel, macOS Apple, Windows |
 | Kalkan: gerçek saldırı istekleri, hız, geri alma, örnek Docker ağları | Docker, Linux |
-| fail2ban: gerçek SSH saldırısı, kilitlenme, sahte kayıt | Debian 12, Debian 13, Ubuntu 24.04 |
+| fail2ban: gerçek SSH saldırısı, kilitlenme, sahte kayıt; sunucu denetimi: bilerek zayıf bırakılan sunucu | Debian 12, Debian 13, Ubuntu 24.04 |
 | Yayıncı özetleri, imzalar, ClamAV virüs taraması | Linux |
 
 ## Katkı ve lisans

@@ -32,6 +32,8 @@ run_event() {
   ( "cmd_$c" "$@" ); rc=$?
   # "tool" argumanlarinda gizli bilgi olabilir; yalniz aracin adi yazilir.
   [ "$c" != tool ] || set -- "${1:-}"
+  # Baglantida kisiye ozel anahtar olabilir; yalniz site adi yazilir.
+  [ "$c" != link ] || set -- "$(link_host "${1:-}")"
   log_event "$c" "$rc" "$(($(date +%s) - start))" "" "$@"
   return "$rc"
 }
@@ -90,7 +92,7 @@ cmd_logs() {
       ;;
     fail2ban) f2b_log | tail -n "${2:-40}" ;;
     shield) shield_log error.log | tail -n "${2:-20}"; shield_log access.json | tail -n "${2:-20}" ;;
-    scan|web|backup|restore|update|verify|autoupdate)
+    scan|web|server|device|backup|restore|update|verify|autoupdate)
       f="$(find "$LOGS/$what" -type f -name '*.log' 2>/dev/null | sort | tail -n 1)"
       [ -n "$f" ] || die "$(T "Kayit yok" "No log yet"): $what"
       say "$f"; cat "$f" ;;

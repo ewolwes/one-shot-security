@@ -70,6 +70,41 @@ oneshot restore HEDEF KLASOR
 Son yedegi acar. Klasor bos olmali, uzerine yazilmaz.
 
   oneshot restore /mnt/disk/yedek geri
+## server
+oneshot server
+
+Linux sunucuyu (VPS) denetler. Yalniz okur, hicbir ayari degistirmez;
+okuyabilmek icin yonetici izni ister.
+
+  SSH          Parolayla giris, root girisi
+  Ag           Guvenlik duvari, disariya acik portlar, yasaklama
+  Guncelleme   Otomatik guvenlik guncellemesi, bekleyen yeniden baslatma
+  Parola       Degistirilmis SSH, PAM ve sudo dosyalari, gizlice eklenen kod
+  Hesaplar     Root yetkili veya parolasiz hesap, SSH anahtarlari, yeni gorevler
+
+Cikis kodu: 0 tamam, 1 eksik var.
+## device
+oneshot device
+
+Sunucuya baglandiginiz bilgisayari denetler: sifresiz Wi-Fi aglari, disk
+sifreleme, ekran kilidi, kendiliginden baslayan programlar. Yalniz okur.
+Linux, macOS ve Windows'ta calisir.
+## link
+oneshot link ADRES
+
+SMS veya e-postadaki baglantiyi acmadan, resmi zararli adres listesinde arar
+(siberguvenlik.gov.tr). Yalniz site adi gonderilir. Adresi tirnak icine yazin:
+
+  oneshot link "https://ornek-kargo.example/takip?id=1"
+
+Listede olmamasi guvenli demek degildir. Cikis kodu: 0 listede yok, 1 listede,
+2 sorgulanamadi.
+## gateway
+oneshot gateway on|off|status
+
+Ag gecidinin donanim adresini (MAC) 5 dakikada bir denetler. Degisirse
+"oneshot logs" ve sistem gunlugune yazar. ARP Spoofing'i haber verir, engellemez.
+Linux icindir, crontab kullanir.
 ## password
 oneshot password
 
@@ -139,11 +174,15 @@ One Shot Security
   Tarama
     scan [klasor]              Kodu, paketleri ve gizli bilgileri tara
     web https://site [alan]    Sitenin HTTPS, baslik, cerez, e-posta ve DNS ayarlari
+    server                     Sunucu (VPS) guvenlik denetimi
+    device                     Yonetici bilgisayarinin denetimi
+    link ADRES                 Supheli baglanti zararli adres listesinde mi
     password                   Parola sizdirilmis mi
 
   Koruma
     shield http://adres:port   Uygulamanin onune WAF ve hiz siniri koy (Docker)
     fail2ban on|off|status     Saldiran adresi yasakla: SSH ve web (Linux sunucu)
+    gateway on|off|status      Ag gecidi degisirse haber ver: ARP Spoofing (Linux)
     backup HEDEF [klasor]      Sifreli yedek al
     restore HEDEF KLASOR       Son yedegi ac
 

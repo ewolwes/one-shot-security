@@ -2,7 +2,7 @@
 # One Shot Security komut satiri. Komutlar lib/ altinda.
 set -uo pipefail
 HERE="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
-for f in common log scan backup shield fail2ban update; do
+for f in common log scan link host backup shield fail2ban update; do
   # shellcheck source=/dev/null
   . "$HERE/lib/$f.sh"
 done
@@ -50,9 +50,9 @@ cmd_skills() {
 settings_load
 c="${1:-help}"; [ $# -eq 0 ] || shift
 case "$c" in
-  scan|web|backup|restore|update|verify) run_logged "$c" "$@" ;;
-  shield|fail2ban|hook|autoupdate|tool|skills) run_event "$c" "$@" ;;
-  logs|password) "cmd_$c" "$@" ;;
+  scan|web|server|device|backup|restore|update|verify) run_logged "$c" "$@" ;;
+  shield|fail2ban|hook|autoupdate|tool|skills|link) run_event "$c" "$@" ;;
+  logs|password|gateway) "cmd_$c" "$@" ;;
   setup) bash "$HERE/install.sh" --setup "$@" ;;
   version|--version) cat "$HERE/VERSION" ;;
   help|-h|--help) usage "$@" ;;

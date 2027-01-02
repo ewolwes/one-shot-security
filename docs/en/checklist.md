@@ -2,7 +2,7 @@
 
 [Türkçe](../tr/kontrol-listesi.md) | **English**
 
-No program can stop these attacks. Assign each item to a person and write down the date.
+No program can stop these attacks on its own. [Some commands check](server-check.md) for parts of them, and there is a [ready policy](team-policy.md) for your team. Assign each item to a person and write down the date.
 
 ## Phishing, Spear Phishing, Smishing
 

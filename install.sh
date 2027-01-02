@@ -14,13 +14,13 @@ usage() {
   T "Kullanim: ./install.sh [secenek] [proje-klasoru]
   (seceneksiz)        sorularla kurulum
   --yes               soru sormadan standart ayarlarla kur
-  --with a,b          parca ekle: shield, bot-check, login-guard, fail2ban, autoupdate, skills
+  --with a,b          parca ekle: shield, bot-check, login-guard, fail2ban, gateway, autoupdate, skills
   --without a,b       parca cikar: opengrep, gitleaks, osv-scanner, restic, hook
   --uninstall         kurulan her seyi kaldir
 Butun ayarlar: oneshot help setup" "Usage: ./install.sh [option] [project-folder]
   (no option)         guided setup
   --yes               install with standard settings, no questions
-  --with a,b          add parts: shield, bot-check, login-guard, fail2ban, autoupdate, skills
+  --with a,b          add parts: shield, bot-check, login-guard, fail2ban, gateway, autoupdate, skills
   --without a,b       leave parts out: opengrep, gitleaks, osv-scanner, restic, hook
   --uninstall         remove everything that was installed
 All settings: oneshot help setup"
@@ -79,7 +79,7 @@ hook_remove() {
 }
 
 if [ "$ACTION" = uninstall ]; then
-  for c in autoupdate fail2ban shield; do
+  for c in autoupdate gateway fail2ban shield; do
     if has_component "$c"; then
       case "$c" in shield) a=stop ;; *) a=off ;; esac
       bash "$HERE/oneshot" "$c" "$a" || say "$c: $(T "kaldirilamadi" "could not be removed")"
@@ -110,6 +110,7 @@ CHOICES="opengrep gitleaks osv-scanner"
 if in_git; then CHOICES="$CHOICES hook"; fi
 if docker compose version >/dev/null 2>&1; then CHOICES="$CHOICES shield bot-check login-guard"; fi
 if fail2ban_possible; then CHOICES="$CHOICES fail2ban"; fi
+if [ "${PLAT%%-*}" = linux ] && command -v crontab >/dev/null 2>&1 && command -v ip >/dev/null 2>&1; then CHOICES="$CHOICES gateway"; fi
 CHOICES="$CHOICES restic"
 if [ -n "$EXE" ] || command -v crontab >/dev/null 2>&1; then CHOICES="$CHOICES autoupdate"; fi
 if [ -n "$PROJECT" ]; then CHOICES="$CHOICES skills"; fi
@@ -211,6 +212,7 @@ install_all() {
   settings_save
   part shield "shield restart" "shield stop"
   part fail2ban "fail2ban on" "fail2ban off"
+  part gateway "gateway on" "gateway off"
   part autoupdate "autoupdate on" "autoupdate off"
   if has_component skills; then step "$(component_name skills)"; bash "$HERE/oneshot" skills "$PROJECT/.agents/skills" || FAILED=1; fi
   return "$FAILED"

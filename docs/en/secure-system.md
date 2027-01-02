@@ -49,6 +49,7 @@ The example uses version tags to stay simple. In production pin images by digest
 - [ ] Test key login for SSH first, then set `PasswordAuthentication no`.
 - [ ] Security updates are automatic (Debian and Ubuntu: `unattended-upgrades`).
 - [ ] `./.oneshot/oneshot fail2ban on` is running.
+- [ ] `./.oneshot/oneshot server` shows nothing missing: [Server check](server-check.md)
 - [ ] Admin panels open only through a VPN.
 
 ## 4. Put HTTPS in front

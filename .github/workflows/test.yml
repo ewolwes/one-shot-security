@@ -67,7 +67,7 @@ jobs:
         with: {persist-credentials: false, ref: "${{ inputs.ref }}"}
       - run: tests/shield.sh
   sunucu:
-    name: fail2ban ${{ matrix.imaj }}
+    name: Sunucu ${{ matrix.imaj }}
     strategy:
       fail-fast: false
       matrix:
@@ -78,6 +78,8 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with: {persist-credentials: false, ref: "${{ inputs.ref }}"}
       - run: tests/fail2ban.sh "${{ matrix.imaj }}"
+      - if: always()
+        run: tests/server.sh "${{ matrix.imaj }}"
   yayin:
     name: Yeni surumu yayimla
     needs: [kaynak, kurulum, kalkan, sunucu]

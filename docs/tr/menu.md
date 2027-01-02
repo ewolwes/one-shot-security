@@ -23,12 +23,13 @@
    [ ]  6  Bot Kontrolu    Bot mu insan mi bakar, Cloudflare Turnstile
    [ ]  7  Giris Alanlari  Kullanici adi ve parola uzunlugunu denetler
    [ ]  8  Fail2ban        Saldiran adresi yasaklar (sudo ister)
+   [ ]  9  Gecit Uyarisi   ARP Spoofing suphesini haber verir
 
   Yedek ve Bakim
-   [x]  9  Restic          Sifreli yedek alir                           Hedef secilmedi
-   [ ] 10  Oto Guncelleme  Her gece gunceller, sorunda geri doner
-   [ ] 11  AI Skills       Yapay zeka yardimcilari icin talimatlar
-   [x] 12  Kayitlar        Ne oldu, kim engellendi                      90 gun
+   [x] 10  Restic          Sifreli yedek alir                           Hedef secilmedi
+   [ ] 11  Oto Guncelleme  Her gece gunceller, sorunda geri doner
+   [ ] 12  AI Skills       Yapay zeka yardimcilari icin talimatlar
+   [x] 13  Kayitlar        Ne oldu, kim engellendi                      90 gun
 
   Numara: Ekle, ayarla veya cikar    A: Hepsini ekle    Enter: Kur    Q: Vazgec
   >
@@ -45,7 +46,7 @@
 | `Q` | Hiçbir şey değiştirmeden çıkar |
 | `-` | Yazılı bir ayarı boşaltır (soru içinde) |
 
-Listede olmayan parça makinenizde kurulamaz: Git Hook için git projesi, Kalkan, Bot Kontrolü ve Giriş Alanları için Docker, Fail2ban için Debian veya Ubuntu gerekir.
+Listede olmayan parça makinenizde kurulamaz: Git Hook için git projesi, Kalkan, Bot Kontrolü ve Giriş Alanları için Docker, Fail2ban için Debian veya Ubuntu, Geçit Uyarısı için crontab bulunan Linux gerekir.
 
 ## Her satırda ne sorulur
 
@@ -58,6 +59,7 @@ Listede olmayan parça makinenizde kurulamaz: Git Hook için git projesi, Kalkan
 | Giriş Alanları | Kullanıcı adı uzunluğu ve karakterleri, parola uzunluğu, giriş sayfasının adresi | [Giriş koruması](giris-koruma.md) |
 | Fail2ban | Kaç yanlış deneme, ne kadar sürede, ne kadar yasak, izinli adresler, web saldırganları | [fail2ban](fail2ban.md) |
 | Restic | Yedeklerin yazılacağı yer | [Kullanım](kullanim.md) |
+| Geçit Uyarısı | Soru yok, numara ekler veya çıkarır | [Sunucu denetimi](sunucu-denetimi.md) |
 | Oto Güncelleme, AI Skills | Soru yok, numara ekler veya çıkarır | [Güncelleme](guncelleme.md), [Skill'ler](skiller.md) |
 | Kayıtlar | Kaç gün saklansın, sistem günlüğüne de gitsin mi | [Kayıtlar](kayitlar.md) |
 

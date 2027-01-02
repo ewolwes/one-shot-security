@@ -115,9 +115,9 @@ kit() { ( HERE="$ROOT"; export ONESHOT_LANG="$1"; for f in common log shield set
 eksik="$(for k in $(kit tr 'echo $SETTING_KEYS'); do for f in docs/tr/ayarlar.md docs/en/settings.md; do grep -qF "| \`$k\` |" "$ROOT/$f" || echo "$f:$k"; done
   grep -q "^$k=" "$ROOT/settings.example.conf" || echo "sablon:$k"; done)"
 check "her ayar belgelerde ve sablonda" "" "$eksik"
-eksik="$(for k in scan web password shield fail2ban backup restore logs setup update autoupdate verify tool skills version help; do for f in docs/tr/kullanim.md docs/en/usage.md; do grep -qE "^\| \`${k}[ \`]" "$ROOT/$f" || echo "$f:$k"; done; done)"
+eksik="$(for k in scan web server device link gateway password shield fail2ban backup restore logs setup update autoupdate verify tool skills version help; do for f in docs/tr/kullanim.md docs/en/usage.md; do grep -qE "^\| \`${k}[ \`]" "$ROOT/$f" || echo "$f:$k"; done; done)"
 check "her komut belgelerde" "" "$eksik"
-eksik="$(for d in tr en; do for c in opengrep gitleaks osv-scanner hook shield bot-check login-guard fail2ban restic autoupdate skills logs; do
+eksik="$(for d in tr en; do for c in opengrep gitleaks osv-scanner hook shield bot-check login-guard fail2ban gateway restic autoupdate skills logs; do
   grep -qF "$(kit $d "component_info $c")" "$ROOT/docs/$d/menu.md" || echo "$d:$c"; done; done)"
 check "her menu satiri belgelerde" "" "$eksik"
 check "yanlis alarm isaretleri yardimda dogru yazili" "2 2" "$(cat "$ROOT"/help/*.txt | grep -c 'gitleaks:allow') $(cat "$ROOT"/help/*.txt | grep -c ' nosemgrep ')"
@@ -145,10 +145,40 @@ run sh -c "printf 'password123\n' | '$K/oneshot' password"; check "sizmis parola
 run "$K/oneshot" web http://example.com; check "sifresiz adres reddedilir" 2 $rc
 run "$K/oneshot" web https://github.com; check "site denetimi" "var var" "$(has 'OK.*strict-transport') $(has 'OK.*DMARC')"
 
+# --- baglanti sorgusu: sahte liste, disariya istek gitmez. Iki sayfali cevapta aranan ad ikinci sayfadadir.
+mkdir "$T/liste"; cat > "$T/liste/curl" <<'EOF'
+#!/bin/sh
+case "$*" in
+  *q=bozuk.example*) exit 22 ;;
+  *q=uzun.example*) echo '{"models":[],"page":0,"pageCount":99}' ;;
+  *q=sahte.example*page=1*) echo '{"models":[{"url":"cok-sahte.example","type":"domain"}],"page":0,"pageCount":2}' ;;
+  *q=sahte.example*page=2*) echo '{"models":[{"url":"sahte.example","type":"domain"}],"page":1,"pageCount":2}' ;;
+  *q=ortak.example*) echo '{"models":[{"url":"ortak.example\/kotu","type":"url"}],"page":0,"pageCount":1}' ;;
+  *) echo '{"models":[],"page":0,"pageCount":0}' ;;
+esac
+EOF
+chmod 755 "$T/liste/curl"
+bag() { PATH="$T/liste:$PATH" run "$K/oneshot" link "$1"; echo "$rc $(has TEHLIKELI) $(has SUPHELI)"; }
+check "baglanti: listedeki site" "1 var yok" "$(bag 'https://SAHTE.example/giris?t=ozelanahtar')"
+check "baglanti: alt alan adi" "1 var yok" "$(bag 'http://kargo.sahte.example')"
+check "baglanti: @ ile gizlenen site" "1 var yok" "$(bag 'https://banka.com@sahte.example/')"
+check "baglanti: benzer ad karistirilmaz" "0 yok yok" "$(bag 'https://hte.example')"
+check "baglanti: listedeki sayfa" "1 var yok" "$(bag 'https://ortak.example/kotu?x=1')"
+check "baglanti: sitenin baska sayfasi" "1 yok var" "$(bag 'https://ortak.example/iyi')"
+check "baglanti: baskasinin sayfasi alt alan adini suclamaz" "0 yok yok" "$(bag 'https://alt.ortak.example')"
+check "baglanti: ulasilamazsa veya liste yarimsa temiz demez" "2 yok yok 2 yok yok" "$(bag bozuk.example) $(bag uzun.example)"
+check "baglanti: kisaltilmis ve gecersiz adres" "2 yok yok 2 yok yok" "$(bag 'https://bit.ly/a') $(bag 'merhaba')"
+check "baglanti: ozel anahtar kayda gecmez" 0 "$(grep -c ozelanahtar "$K/monitor/logs/events.jsonl")"
+
+# --- bilgisayar denetimi: sonuc makineye gore degisir, betik hatasi olmamali
+run "$K/oneshot" device; check "bilgisayar denetimi calisir" evet "$([ "$rc" -le 2 ] && [ "$(has Yalniz)" = var ] && echo evet)"
+if [ "$(uname -s)" != Linux ]; then check "bilgisayar denetimi sonuc verir" "evet var" "$([ "$rc" -le 1 ] && echo evet) $(has 'OK\|EKSIK')"; cat "$T/out"
+  run "$K/oneshot" server; check "sunucu denetimi yalniz Linux'ta" 2 $rc; fi
+
 # --- yardim, skill, dogrudan arac
 for l in tr en; do for k in $(sed -n 's/^## //p' "$ROOT/help/tr.txt"); do
   ONESHOT_LANG=$l "$K/oneshot" help "$k" >/dev/null 2>&1 || check "yardim $l/$k" 0 1; done; done
-for k in scan web password shield login fail2ban backup restore setup logs update autoupdate verify tool skills opengrep gitleaks osv-scanner restic; do
+for k in scan web server device link gateway password shield login fail2ban backup restore setup logs update autoupdate verify tool skills opengrep gitleaks osv-scanner restic; do
   grep -qx "## $k" "$ROOT/help/tr.txt" || check "yardim konusu $k" var yok; done
 run "$K/oneshot" help yok; check "bilinmeyen konu" 2 $rc
 run "$K/oneshot" tool gitleaks version; check "arac dogrudan calisir" 0 $rc

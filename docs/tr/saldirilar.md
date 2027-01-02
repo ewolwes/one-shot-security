@@ -15,20 +15,20 @@ Tarama bulur, siz düzeltirsiniz. `shield` satırları [kalkan](kalkan.md) açı
 | Session Hijacking | `scan` ve `web` zayıf çerezi arar, `shield` Secure ve HttpOnly ekler | Cihazdaki zararlı yazılım çerezi yine çalabilir |
 | IDOR | `scan` şüpheli kalıpları gösterir | Yetki kontrolünü elle test edin |
 | Man-in-the-Middle | `scan` kapatılmış TLS doğrulamasını, `web` eksik HSTS'yi arar | Sertifikayı siz kurarsınız |
-| Evil Twin Wi-Fi | Kontrol listesi | Program engelleyemez |
+| Evil Twin Wi-Fi | `device` şifresiz ağa kendiliğinden bağlanan bilgisayarı bulur, kontrol listesi | Sahte ağı tespit etmez |
 | DNS Spoofing | `web` DNSSEC ve CAA'yı denetler | Alan adı panelinde siz açarsınız |
 | DDoS | `shield` adres başına hız sınırı koyar | Büyük saldırı için CDN gerekir |
-| ARP Spoofing | Kontrol listesi | Ağ cihazında ayarlanır |
+| ARP Spoofing | `gateway` geçidin donanım adresi değişince haber verir, kontrol listesi | Engellemez. VPS'te ağı sağlayıcı, ofiste ağ cihazı korur |
 | Packet Sniffing | `web` https yönlendirmesini denetler, kontrol listesi | Yerel ağı siz korursunuz |
 | Phishing | `web` SPF ve DMARC'ı denetler, kontrol listesi | Yalnız sizin adınıza atılan sahte postayı azaltır |
 | Spear Phishing | Aynı | İnsan dikkati gerekir |
-| Smishing | Kontrol listesi | Program engelleyemez |
-| Pretexting | Kontrol listesi | Program engelleyemez |
+| Smishing | `link` bağlantıyı resmî zararlı adres listesinde arar, [ekip yönergesi](ekip-yonergesi.md) | Yeni sahte site listede olmayabilir |
+| Pretexting | [Ekip yönergesi](ekip-yonergesi.md), kontrol listesi | Program engelleyemez |
 | Baiting | Kontrol listesi | Program engelleyemez |
-| Tailgating | Kontrol listesi | Fiziksel önlem gerekir |
+| Tailgating | `device` ekran kilidini ve disk şifrelemeyi denetler, kontrol listesi | Kapı için fiziksel önlem gerekir |
 | Ransomware | `backup` şifreli ve doğrulanmış yedek alır, kontrol listesi | Bulaşmayı önlemez, geri dönmeyi sağlar |
 | Trojan | `scan` bilinen zararlı paketleri bulur, kontrol listesi | Yeni çıkan zararlıyı tanımaz |
-| Keylogger | Kontrol listesi | Antivirüs ve iki adımlı giriş gerekir |
+| Keylogger | `server` değiştirilmiş SSH ve PAM dosyalarını bulur, `device` kendiliğinden başlayan programları listeler | İyi gizlenen zararlıyı ve araya takılan cihazı görmez. İki adımlı giriş gerekir |
 | Brute Force | `shield` web girişini sınırlar, `fail2ban` SSH'de deneyeni yasaklar, `scan` zayıf parola özetini arar, bot kontrolü botları ayırır | Uygulamada hesap kilidi de olmalı |
 | Credential Stuffing | `password` sızmış parolayı bulur, `shield` sınırlar, bot kontrolü botları ayırır | Çok adresli saldırıya iki adımlı giriş gerekir |
 | Password Spraying | `shield` sınırlar, bot kontrolü botları ayırır | Aynı |

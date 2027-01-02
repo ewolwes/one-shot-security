@@ -55,6 +55,7 @@ component_name() {
     opengrep) echo "Opengrep" ;; gitleaks) echo "Gitleaks" ;; osv-scanner) echo "OSV-Scanner" ;; restic) echo "Restic" ;;
     hook) echo "Git Hook" ;; shield) T "Kalkan (WAF)" "Shield (WAF)" ;; bot-check) T "Bot Kontrolu" "Bot Check" ;;
     login-guard) T "Giris Alanlari" "Login Fields" ;; fail2ban) echo "Fail2ban" ;;
+    gateway) T "Gecit Uyarisi" "Gateway Alert" ;;
     autoupdate) T "Oto Guncelleme" "Auto Update" ;; skills) echo "AI Skills" ;; logs) T "Kayitlar" "Logs" ;;
   esac
 }
@@ -69,6 +70,7 @@ component_info() {
     bot-check) T "Bot mu insan mi bakar, Cloudflare Turnstile" "Tells bots from people, Cloudflare Turnstile" ;;
     login-guard) T "Kullanici adi ve parola uzunlugunu denetler" "Checks user name and password length" ;;
     fail2ban) T "Saldiran adresi yasaklar (sudo ister)" "Bans attacking addresses (needs sudo)" ;;
+    gateway) T "ARP Spoofing suphesini haber verir" "Warns about possible ARP spoofing" ;;
     restic) T "Sifreli yedek alir" "Makes encrypted backups" ;;
     autoupdate) T "Her gece gunceller, sorunda geri doner" "Updates every night, rolls back on failure" ;;
     skills) T "Yapay zeka yardimcilari icin talimatlar" "Instructions for AI assistants" ;;
@@ -265,7 +267,7 @@ open_component() {
 component_group() {
   case "$1" in
     opengrep|gitleaks|osv-scanner|hook) T "Kod" "Code" ;;
-    shield|bot-check|login-guard|fail2ban) T "Canli Site ve Giris" "Live Site and Login" ;;
+    shield|bot-check|login-guard|fail2ban|gateway) T "Canli Site ve Giris" "Live Site and Login" ;;
     *) T "Yedek ve Bakim" "Backup and Maintenance" ;;
   esac
 }

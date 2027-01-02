@@ -36,6 +36,7 @@ Setup asks for your language, lets you choose the parts and asks only the settin
 ./.oneshot/oneshot scan .                         # scan code, packages and secrets
 ./.oneshot/oneshot web https://example.com        # audit site settings
 ./.oneshot/oneshot shield http://localhost:3000   # shield against SQL Injection and XSS
+./.oneshot/oneshot server                         # check the server (VPS)
 ./.oneshot/oneshot fail2ban on                    # ban attacking addresses
 ./.oneshot/oneshot logs report                    # who was blocked
 ./.oneshot/oneshot help                           # short help with examples
@@ -87,12 +88,14 @@ Separate Docker networks, closed ports and server settings, step by step: [Secur
 | [Secure system guide](docs/en/secure-system.md) | Docker networks, server, OWASP Top 10: step by step |
 | [Shield](docs/en/shield.md) | WAF settings, false alarms, your own rules |
 | [Login protection](docs/en/login-protection.md) | Bot check, Cloudflare Turnstile, user name and password checks |
+| [Server check](docs/en/server-check.md) | VPS, admin computer, gateway, suspicious links |
+| [Team policy](docs/en/team-policy.md) | One page to print and sign |
 | [fail2ban](docs/en/fail2ban.md) | Ban settings, what to do if locked out |
 | [Logs](docs/en/logs.md) | Logging procedure for each tool, incident steps |
 | [Updates](docs/en/updates.md) | Tools, WAF rules, when a new attack appears |
 | [Ready-made skills](docs/en/skills.md) | Let your AI assistant do the work |
 | [Attack table](docs/en/attacks.md) | 25 attacks, what is done, remaining risk |
-| [Checklist](docs/en/checklist.md) | Attacks no program can stop |
+| [Checklist](docs/en/checklist.md) | Attacks no program can stop on its own |
 | [Tool selection](docs/en/plan.md) | Versions, verification, tests |
 
 ## Test status
@@ -103,7 +106,7 @@ These run on GitHub Actions after every code change and every Monday:
 |---|---|
 | Install, scan, logs, backup, update, questions | Linux x64, Linux ARM, macOS Intel, macOS Apple, Windows |
 | Shield: real attack requests, speed, rollback, example Docker networks | Docker, Linux |
-| fail2ban: real SSH attack, lockout, forged logs | Debian 12, Debian 13, Ubuntu 24.04 |
+| fail2ban: real SSH attack, lockout, forged logs; server check: a server left weak on purpose | Debian 12, Debian 13, Ubuntu 24.04 |
 | Publisher hashes, signatures, ClamAV virus scan | Linux |
 
 ## Contributing and license

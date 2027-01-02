@@ -23,12 +23,13 @@ It opens by itself on the first install, and later with `./.oneshot/oneshot setu
    [ ]  6  Bot Check       Tells bots from people, Cloudflare Turnstile
    [ ]  7  Login Fields    Checks user name and password length
    [ ]  8  Fail2ban        Bans attacking addresses (needs sudo)
+   [ ]  9  Gateway Alert   Warns about possible ARP spoofing
 
   Backup and Maintenance
-   [x]  9  Restic          Makes encrypted backups                      No target yet
-   [ ] 10  Auto Update     Updates every night, rolls back on failure
-   [ ] 11  AI Skills       Instructions for AI assistants
-   [x] 12  Logs            What happened, who was blocked               90 days
+   [x] 10  Restic          Makes encrypted backups                      No target yet
+   [ ] 11  Auto Update     Updates every night, rolls back on failure
+   [ ] 12  AI Skills       Instructions for AI assistants
+   [x] 13  Logs            What happened, who was blocked               90 days
 
   Number: Add, set up or remove    A: Add all    Enter: Install    Q: Quit
   >
@@ -45,7 +46,7 @@ It opens by itself on the first install, and later with `./.oneshot/oneshot setu
 | `Q` | Leaves without changing anything |
 | `-` | Clears a typed setting (inside a question) |
 
-A part that is not listed cannot be installed on your machine: Git Hook needs a git project, Shield, Bot Check and Login Fields need Docker, Fail2ban needs Debian or Ubuntu.
+A part that is not listed cannot be installed on your machine: Git Hook needs a git project, Shield, Bot Check and Login Fields need Docker, Fail2ban needs Debian or Ubuntu, Gateway Alert needs Linux with crontab.
 
 ## What each line asks
 
@@ -58,6 +59,7 @@ A part that is not listed cannot be installed on your machine: Git Hook needs a 
 | Login Fields | User name length and characters, password length, address of the login page | [Login protection](login-protection.md) |
 | Fail2ban | Failed attempts, time window, length of the ban, allowed addresses, web attackers | [fail2ban](fail2ban.md) |
 | Restic | Where backups are written | [Usage](usage.md) |
+| Gateway Alert | No questions, the number adds or removes it | [Server check](server-check.md) |
 | Auto Update, AI Skills | No questions, the number adds or removes it | [Updates](updates.md), [Skills](skills.md) |
 | Logs | How many days to keep them, also send to the system log | [Logs](logs.md) |
 

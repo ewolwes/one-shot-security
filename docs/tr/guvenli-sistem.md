@@ -49,6 +49,7 @@ SHIELD_NETWORK=secure-stack_front ./.oneshot/oneshot shield http://app:8080
 - [ ] SSH'de önce anahtarla girişi deneyin, sonra `PasswordAuthentication no` yazın.
 - [ ] Güvenlik güncellemeleri otomatik (Debian ve Ubuntu: `unattended-upgrades`).
 - [ ] `./.oneshot/oneshot fail2ban on` çalışıyor.
+- [ ] `./.oneshot/oneshot server` eksik göstermiyor: [Sunucu denetimi](sunucu-denetimi.md)
 - [ ] Yönetim panelleri yalnız VPN üzerinden açılıyor.
 
 ## 4. Öne HTTPS koyun

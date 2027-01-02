@@ -21,6 +21,7 @@ T() { if [ "$ONESHOT_LANG" = tr ]; then printf '%s\n' "$1"; else printf '%s\n' "
 die() { printf '%s: %s\n' "$(T HATA ERROR)" "$*" >&2; exit 2; }
 say() { printf '%s\n' "$*"; }
 ok()  { printf '  [OK]    %s\n' "$1"; }
+info() { printf '  [%s]  %s\n' "$(T BILGI NOTE)" "$1"; }
 WARN=0
 bad() { printf '  [%s] %s\n' "$(T EKSIK MISSING)" "$1"; WARN=1; }
 
@@ -125,6 +126,13 @@ as_root() {
   if [ "$(id -u)" = 0 ]; then "$@"
   elif [ -n "${ONESHOT_QUIET_SUDO:-}" ]; then sudo -n "$@"
   else sudo "$@"; fi
+}
+
+# Kullanicinin crontab'inda bu pakete ait tek satiri yazar veya siler (bos satir: sil).
+cron_set() { # kimlik satir
+  command -v crontab >/dev/null 2>&1 || die "$(T "Crontab yok. Kendi zamanlayiciniza ekleyin" "No crontab. Add this to your scheduler"): $2"
+  case "$HERE" in *[\'%]*) die "$(T "Klasor yolunda ' veya % olmamali" "The folder path must not contain ' or %")" ;; esac
+  { crontab -l 2>/dev/null | grep -vF "# $1"; [ -z "$2" ] || printf '%s # %s\n' "$2" "$1"; } | crontab - || die crontab
 }
 
 fail2ban_possible() {

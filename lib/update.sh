@@ -65,13 +65,10 @@ cmd_autoupdate() {
     esac
     schtasks /Query /TN "$name" >/dev/null 2>&1 || state=0
   else
-    command -v crontab >/dev/null 2>&1 || die "$(T "Crontab yok. Kendi zamanlayiciniza ekleyin" "No crontab. Add this to your scheduler"): \"$HERE/oneshot\" update --yes"
-    case "$HERE" in *[\'%]*) die "$(T "Klasor yolunda ' veya % olmamali" "The folder path must not contain ' or %")" ;; esac
-    if [ "$1" != status ]; then
-      { crontab -l 2>/dev/null | grep -vF "# $id"
-        [ "$1" = off ] || printf "%s\n" "$minute $hour * * * '$HERE/oneshot' update --yes >/dev/null 2>&1 # $id"
-      } | crontab - || die crontab
-    fi
+    case "$1" in
+      on) cron_set "$id" "$minute $hour * * * '$HERE/oneshot' update --yes >/dev/null 2>&1" ;;
+      off) cron_set "$id" "" ;;
+    esac
     [[ "$(crontab -l 2>/dev/null)" == *"# $id"* ]] || state=0
   fi
   case "$1" in on) add_component autoupdate; settings_save ;; off) drop_component autoupdate; settings_save ;; esac

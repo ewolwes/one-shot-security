@@ -1,5 +1,13 @@
 # Değişiklikler / Changelog
 
+## 1.3.0
+
+- `server`: VPS denetimi; SSH, güvenlik duvarı, açık portlar, güncellemeler, değiştirilmiş sistem dosyaları, hesaplar. / VPS check: SSH, firewall, open ports, updates, altered system files, accounts.
+- `device`: yönetici bilgisayarının denetimi. / Check of the admin's computer.
+- `link`: şüpheli bağlantıyı resmî zararlı adres listesinde arar. / Looks up a suspicious link in an official list of malicious addresses.
+- `gateway`: ağ geçidinin donanım adresi değişince haber verir. / Reports a change of the gateway's hardware address.
+- Yazdırılabilir ekip yönergesi. / Printable team policy.
+
 ## 1.2.1
 
 - Belgeler: menü, bütün ayarlar, bütün komutlar ve hazır ayar şablonu (`settings.example.conf`). / Docs: menu, all settings, all commands and a ready settings template (`settings.example.conf`).
