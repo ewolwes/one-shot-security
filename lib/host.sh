@@ -31,19 +31,24 @@ server_ssh() {
 }
 
 server_network() {
-  local addr proc port ip open=0
+  local addr proc port ip ports open=0
   say "== $(T "Ag" "Network")"
   if firewall_on; then ok "$(T "Guvenlik duvari gelen baglantilari sinirliyor" "The firewall limits incoming connections")"
   else bad "$(T "Sunucuda guvenlik duvari yok. Saglayicinizin panelinde varsa orayi kontrol edin" "No firewall on the server. If your provider has one, check its panel")"; fi
+  ports="$(as_root ss -H -tlnp 2>/dev/null)" || open="?"
   while read -r addr proc; do
+    [ -n "$addr" ] || continue
     port="${addr##*:}"; ip="${addr%:*}"; ip="${ip%%%*}"; ip="${ip#[}"; ip="${ip%]}"
     case "$ip" in 127.*|::1|::ffff:127.*|10.*|192.168.*|169.254.*|fe80:*|fd*) continue ;; esac
     [[ ! "$ip" =~ ^(172\.(1[6-9]|2[0-9]|3[01])|100\.(6[4-9]|[7-9][0-9]|1[01][0-9]|12[0-7]))\. ]] || continue
     case " 80 443 ${SSH_PORTS:-} " in *" $port "*) continue ;; esac
     open=1
     bad "$(T "Disariya acik port" "Port open to the outside"): $port $(sed -nE 's/.*\(\("([^"]+)".*/(\1)/p' <<< "$proc")"
-  done <<< "$(as_root ss -H -tlnp 2>/dev/null | awk '{print $4, $6}' | sort -u)"
-  [ "$open" = 1 ] || ok "$(T "Disariya yalniz web ve SSH portlari acik" "Only web and SSH ports are open to the outside")"
+  done <<< "$(awk '{print $4, $6}' <<< "$ports" | sort -u)"
+  case "$open" in
+    0) ok "$(T "Disariya yalniz web ve SSH portlari acik" "Only web and SSH ports are open to the outside")" ;;
+    \?) bad "$(T "Acik portlar okunamadi" "The open ports could not be read") (ss)" ;;
+  esac
   if systemctl is-active -q fail2ban 2>/dev/null || systemctl is-active -q crowdsec 2>/dev/null; then ok "$(T "Saldiran adresler yasaklaniyor" "Attacking addresses are banned")"
   else bad "$(T "Saldiran adresi yasaklayan program yok" "Nothing bans attacking addresses"): oneshot fail2ban on"; fi
   if has_component gateway; then ok "$(T "Ag gecidi izleniyor" "The gateway is watched")"

@@ -47,7 +47,8 @@ sh_ 'rm /etc/ld.so.preload; cp /root/sshd.asil /usr/sbin/sshd; sed -i /pam_exec/
   nft add table inet f; nft "add chain inet f input { type filter hook input priority 0; policy drop; }"; nft add rule inet f input ct state established,related accept; nft add rule inet f input iif lo accept' 2>/dev/null
 run srv "$K" server
 check "duzeltilenler tamam gorunur" "var var var var var" "$(has 'OK.*Yalniz anahtarla') $(has 'OK.*Root parolayla giremez') $(has 'OK.*Guvenlik duvari gelen') $(has 'OK.*yalniz web ve SSH') $(has 'OK.*SSH, PAM ve sudo')"
-sh_ 'nft flush ruleset'
+sh_ 'nft flush ruleset; mv "$(command -v ss)" /root/ss.asil'
+run srv "$K" server; check "port listesi okunamazsa tamam demez" "var yok" "$(has 'EKSIK.*portlar okunamadi') $(has 'OK.*yalniz web ve SSH')"
 
 # --- ag gecidi
 run srv "$K" gateway on; check "gecit izleme acilir" "0 1" "$rc $(sh_ "crontab -l | grep -c 'gateway check'")"
