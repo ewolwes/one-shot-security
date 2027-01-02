@@ -11,6 +11,8 @@ license: MIT
 | Server (VPS) | `.oneshot/oneshot server` on the server |
 | The computer used to reach it | `.oneshot/oneshot device` on that computer |
 | Warn when the gateway changes | `.oneshot/oneshot gateway on` |
+| Run the server check every day | `.oneshot/oneshot server on` (root), result: `.oneshot/oneshot logs server` |
+| Ports opened on purpose | `SERVER_PORTS=25,587` in `.oneshot/oneshot setup` |
 | A suspicious link | `.oneshot/oneshot link "https://..."` |
 
 Exit code: 0 fine, 1 something was found, 2 no result. None of the checks changes a setting.

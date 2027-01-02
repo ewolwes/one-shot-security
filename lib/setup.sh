@@ -55,7 +55,8 @@ component_name() {
     opengrep) echo "Opengrep" ;; gitleaks) echo "Gitleaks" ;; osv-scanner) echo "OSV-Scanner" ;; restic) echo "Restic" ;;
     hook) echo "Git Hook" ;; shield) T "Kalkan (WAF)" "Shield (WAF)" ;; bot-check) T "Bot Kontrolu" "Bot Check" ;;
     login-guard) T "Giris Alanlari" "Login Fields" ;; fail2ban) echo "Fail2ban" ;;
-    gateway) T "Gecit Uyarisi" "Gateway Alert" ;;
+    gateway) T "Gecit Uyarisi" "Gateway Alert" ;; server) T "Sunucu Denetimi" "Server Check" ;;
+    device) T "Bilgisayar" "Computer Check" ;; link) T "Baglanti" "Link Check" ;;
     autoupdate) T "Oto Guncelleme" "Auto Update" ;; skills) echo "AI Skills" ;; logs) T "Kayitlar" "Logs" ;;
   esac
 }
@@ -71,6 +72,9 @@ component_info() {
     login-guard) T "Kullanici adi ve parola uzunlugunu denetler" "Checks user name and password length" ;;
     fail2ban) T "Saldiran adresi yasaklar (sudo ister)" "Bans attacking addresses (needs sudo)" ;;
     gateway) T "ARP Spoofing suphesini haber verir" "Warns about possible ARP spoofing" ;;
+    server) T "SSH, port, guncelleme ve hesaplara bakar" "Checks SSH, ports, updates and accounts" ;;
+    device) T "Disk, Wi-Fi, ekran kilidine bakar" "Checks disk, Wi-Fi and screen lock" ;;
+    link) T "Supheli adresi zararli listesinde arar" "Looks up suspicious links in a list" ;;
     restic) T "Sifreli yedek alir" "Makes encrypted backups" ;;
     autoupdate) T "Her gece gunceller, sorunda geri doner" "Updates every night, rolls back on failure" ;;
     skills) T "Yapay zeka yardimcilari icin talimatlar" "Instructions for AI assistants" ;;
@@ -88,6 +92,10 @@ component_state() {
     bot-check) echo "$(if [ -n "$TURNSTILE_SITEKEY" ]; then echo Turnstile; else T "Yerlesik" "Built-in"; fi), $(if [ "$CHECK_SCOPE" = all ]; then T "butun sayfalar" "all pages"; else T "giris" "login"; fi)" ;;
     login-guard) echo "$(T "Ad" "Name") $LOGIN_USER_LENGTH, $(T "parola" "password") $LOGIN_PASS_LENGTH" ;;
     fail2ban) T "$F2B_MAXRETRY deneme, $F2B_BANTIME yasak" "$F2B_MAXRETRY attempts, $F2B_BANTIME ban" ;;
+    gateway) T "$GATEWAY_MINUTES dakikada bir" "Every $GATEWAY_MINUTES min" ;;
+    server) server_plan ;;
+    device) if [ -n "$DEVICE_SKIP" ]; then echo "$(T "Kapali" "Off"): $DEVICE_SKIP"; else T "Hepsine bakar" "Checks all"; fi ;;
+    link) if [ "$LINK_ONLINE" = yes ]; then T "Resmi liste" "Official list"; else T "Yalniz kendi listeniz" "Own list only"; fi ;;
     logs) T "$ONESHOT_LOG_DAYS gun" "$ONESHOT_LOG_DAYS days" ;;
   esac
 }
@@ -230,15 +238,49 @@ setup_logs() {
   choose ONESHOT_SYSLOG "$(T "Kayitlar sistem gunlugune de gitsin mi?" "Also send events to the system log?")" no "$(T Hayir No)" yes "$(T "Evet, merkezi kayit sunucusu icin" "Yes, for a central log server")"
 }
 
+setup_gateway() {
+  choose GATEWAY_MINUTES "$(T "Gecit kac dakikada bir denetlensin?" "How often should the gateway be checked?")" \
+    1 "$(T "Her dakika" "Every minute")" 5 "$(T "5 dakikada bir (standart)" "Every 5 minutes (standard)")" \
+    15 "$(T "15 dakikada bir" "Every 15 minutes")" 30 "$(T "30 dakikada bir" "Every 30 minutes")"
+}
+
+setup_server() {
+  if can_schedule_root; then
+    choose SERVER_SCHEDULE "$(T "Denetim kendiliginden calissin mi?" "Should the check run by itself?")" \
+      off "$(T "Hayir, ben calistiririm (standart)" "No, I run it myself (standard)")" daily "$(T "Her gun" "Every day")" weekly "$(T "Her pazartesi" "Every Monday")"
+    [ "$SERVER_SCHEDULE" = off ] || ask SERVER_TIME "$(T "Saat kacta?" "At what time?")" "$(T "Sunucunun saatiyle. Ornek: 07:00" "In the server's time zone. Example: 07:00")"
+    : "${SERVER_TIME:=07:00}"
+  else
+    SERVER_SCHEDULE=off
+    T "  Zamanlama icin crontab ve root (veya parolasiz sudo) gerekir. Elle calistirabilirsiniz." "  A schedule needs crontab and root (or sudo without a password). You can run it by hand."
+  fi
+  ask SERVER_PORTS "$(T "Disariya bilerek actiginiz portlar" "Ports you opened to the outside on purpose")" "$(T "80, 443 ve SSH zaten sayilir. Ornek: 25,587. Bos kalabilir." "80, 443 and SSH are already included. Example: 25,587. May stay empty.")"
+  ask SERVER_SKIP "$(T "Bakilmasini istemediginiz bolumler" "Sections you do not want checked")" "$(T "ssh, network, updates, system. Virgulle ayirin. Bos: hepsine bakar." "ssh, network, updates, system. Separate with commas. Empty: checks all.")"
+}
+
+setup_device() {
+  ask DEVICE_SKIP "$(T "Bakilmasini istemediginiz bolumler" "Sections you do not want checked")" "$(T "wifi, disk, lock, startup. Virgulle ayirin. Bos: hepsine bakar." "wifi, disk, lock, startup. Separate with commas. Empty: checks all.")"
+}
+
+setup_link() {
+  choose LINK_ONLINE "$(T "Resmi zararli adres listesine sorulsun mu?" "Ask the official list of malicious addresses?")" \
+    yes "$(T "Evet, yalniz site adi gonderilir (standart)" "Yes, only the site name is sent (standard)")" no "$(T "Hayir, disariya hicbir sey gonderilmez" "No, nothing is sent out")"
+  ask LINK_BLOCK "$(T "Her zaman tehlikeli sayilacak siteler" "Sites that always count as dangerous")" "$(T "Virgulle ayirin. Ornek: sahte-banka.com,kotu.net. Bos kalabilir." "Separate with commas. Example: fake-bank.com,bad.net. May stay empty.")"
+}
+
+# Secilip cikarilmayan, yalniz ayari olan satirlar.
+always_shown() { case "$1" in server|device|link|logs) return 0 ;; *) return 1 ;; esac; }
+shown_on() { always_shown "$1" || has_component "$1"; }
+
 # Ana sayfada numarasi yazilan parca: eklenir, ayarlanir veya cikarilir.
 open_component() {
   local c="$1" act=settings
   EDIT=0
-  if [ "$c" = logs ] || has_component "$c"; then
+  if shown_on "$c"; then
     EDIT=1
     if [ -z "$(component_state "$c")" ]; then drop_component "$c"; return; fi
     title "$(component_name "$c")"
-    if [ "$c" != logs ]; then
+    if ! always_shown "$c"; then
       choose act "$(T "Ne yapilsin?" "What would you like to do?")" \
         settings "$(T "Ayarlari degistir" "Change the settings")" remove "$(T "Cikar" "Remove it")" back "$(T "Geri don" "Go back")"
     fi
@@ -267,13 +309,19 @@ open_component() {
 component_group() {
   case "$1" in
     opengrep|gitleaks|osv-scanner|hook) T "Kod" "Code" ;;
-    shield|bot-check|login-guard|fail2ban|gateway) T "Canli Site ve Giris" "Live Site and Login" ;;
+    shield|bot-check|login-guard|fail2ban) T "Canli Site ve Giris" "Live Site and Login" ;;
+    gateway|server|device|link) T "Denetim" "Checks" ;;
     *) T "Yedek ve Bakim" "Backup and Maintenance" ;;
   esac
 }
 
 main_page() { # secilebilecekler
-  local c n group all=("$@" logs)
+  local c n group all=()
+  for c in "$@"; do
+    if [ "$c" = restic ]; then [ "$(uname -s)" != Linux ] || all+=(server); all+=(device link); fi
+    all+=("$c")
+  done
+  all+=(logs)
   while :; do
     if can_animate; then printf '\033[H\033[2J'; fi
     title "One Shot Security $(cat "$HERE/VERSION")"
@@ -281,8 +329,8 @@ main_page() { # secilebilecekler
     for c in "${all[@]}"; do
       n=$((n + 1))
       if [ "$(component_group "$c")" != "$group" ]; then group="$(component_group "$c")"; printf '\n  %s\n' "$group"; fi
-      printf '   [%s] %2s  %-15s %-44s %s\n' "$(if [ "$c" = logs ] || has_component "$c"; then echo x; else echo ' '; fi)" \
-        "$n" "$(component_name "$c")" "$(component_info "$c")" "$(if [ "$c" = logs ] || has_component "$c"; then component_state "$c"; fi)"
+      printf '   [%s] %2s  %-15s %-44s %s\n' "$(if shown_on "$c"; then echo x; else echo ' '; fi)" \
+        "$n" "$(component_name "$c")" "$(component_info "$c")" "$(! shown_on "$c" || component_state "$c")"
     done
     case " $* " in *" shield "*) ;; *) T "        Kalkan, Bot Kontrolu ve Giris Alanlari icin Docker gerekir." "        Shield, Bot Check and Login Fields need Docker." ;; esac
     printf '\n  %s\n  > ' "$(T "Numara: Ekle, ayarla veya cikar    A: Hepsini ekle    Enter: Kur    Q: Vazgec" "Number: Add, set up or remove    A: Add all    Enter: Install    Q: Quit")"

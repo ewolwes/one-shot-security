@@ -50,7 +50,8 @@ cmd_skills() {
 settings_load
 c="${1:-help}"; [ $# -eq 0 ] || shift
 case "$c" in
-  scan|web|server|device|backup|restore|update|verify) run_logged "$c" "$@" ;;
+  server) if [ $# -eq 0 ]; then run_logged server; else run_event server "$@"; fi ;;
+  scan|web|device|backup|restore|update|verify) run_logged "$c" "$@" ;;
   shield|fail2ban|hook|autoupdate|tool|skills|link) run_event "$c" "$@" ;;
   logs|password|gateway) "cmd_$c" "$@" ;;
   setup) bash "$HERE/install.sh" --setup "$@" ;;

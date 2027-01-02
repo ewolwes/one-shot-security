@@ -23,7 +23,7 @@ nano .oneshot/settings.conf
 
 - Her satır `AD=değer` biçimindedir; eşittir işaretinin yanında boşluk veya tırnak olmaz.
 - Boş bırakılan ayar standart değeri alır. Dosyadaki geçersiz değer de yok sayılır.
-- Değişiklikten sonra çalışan parçayı yenileyin: kalkan için `oneshot shield restart`, yasaklar için `oneshot fail2ban on`.
+- Değişiklikten sonra çalışan parçayı yenileyin: kalkan için `oneshot shield restart`, yasaklar için `oneshot fail2ban on`, zamanlanmış denetim için `oneshot server on`, geçit için `oneshot gateway on`.
 
 ## Genel
 
@@ -79,3 +79,16 @@ nano .oneshot/settings.conf
 | `F2B_BANTIME` | `10m` | `10m`, `1h`, `1d` | İlk yasak. Tekrarlayanda uzar, en çok 1 hafta |
 | `F2B_ALLOW` | - | IP, virgülle | Hiç yasaklanmayacak adresler |
 | `F2B_WEB` | `no` | `yes`, `no` | Kalkana saldıranlar da yasaklansın mı |
+
+## Denetimler
+
+| Ayar | Standart | Değerler | Anlamı |
+|---|---|---|---|
+| `SERVER_SCHEDULE` | `off` | `off`, `daily`, `weekly` | Sunucu denetimi kendiliğinden çalışsın mı. Hafta: pazartesi |
+| `SERVER_TIME` | `07:00` | `SS:DD` | Denetimin saati, sunucunun saatiyle |
+| `SERVER_PORTS` | - | `25,587` | Dışarıya bilerek açılan portlar, eksik sayılmaz |
+| `SERVER_SKIP` | - | `ssh`, `network`, `updates`, `system` | Bakılmayacak bölümler, virgülle |
+| `GATEWAY_MINUTES` | `5` | `1`, `2`, `5`, `10`, `15`, `30` | Ağ geçidi kaç dakikada bir denetlensin |
+| `DEVICE_SKIP` | - | `wifi`, `disk`, `lock`, `startup` | Bilgisayar denetiminde bakılmayacak bölümler |
+| `LINK_ONLINE` | `yes` | `yes`, `no` | `no`: resmî listeye sorulmaz, dışarıya hiçbir şey gitmez |
+| `LINK_BLOCK` | - | `sahte-banka.com,kotu.net` | Her zaman tehlikeli sayılacak siteler |

@@ -23,7 +23,7 @@ nano .oneshot/settings.conf
 
 - Each line is `NAME=value`, with no spaces or quotes around the value.
 - An empty setting gets its standard value. An invalid value in the file is ignored too.
-- After a change, refresh the running part: `oneshot shield restart` for the shield, `oneshot fail2ban on` for bans.
+- After a change, refresh the running part: `oneshot shield restart` for the shield, `oneshot fail2ban on` for bans, `oneshot server on` for the scheduled check, `oneshot gateway on` for the gateway.
 
 ## General
 
@@ -79,3 +79,16 @@ nano .oneshot/settings.conf
 | `F2B_BANTIME` | `10m` | `10m`, `1h`, `1d` | First ban. Grows for repeat offenders, up to 1 week |
 | `F2B_ALLOW` | - | IP, comma separated | Addresses that are never banned |
 | `F2B_WEB` | `no` | `yes`, `no` | Also ban attackers of the shield |
+
+## Checks
+
+| Setting | Standard | Values | Meaning |
+|---|---|---|---|
+| `SERVER_SCHEDULE` | `off` | `off`, `daily`, `weekly` | Should the server check run by itself. Weekly: Mondays |
+| `SERVER_TIME` | `07:00` | `HH:MM` | Time of the check, in the server's time zone |
+| `SERVER_PORTS` | - | `25,587` | Ports opened on purpose, not reported |
+| `SERVER_SKIP` | - | `ssh`, `network`, `updates`, `system` | Sections that are not checked, comma separated |
+| `GATEWAY_MINUTES` | `5` | `1`, `2`, `5`, `10`, `15`, `30` | Minutes between gateway checks |
+| `DEVICE_SKIP` | - | `wifi`, `disk`, `lock`, `startup` | Sections the computer check leaves out |
+| `LINK_ONLINE` | `yes` | `yes`, `no` | `no`: the official list is not asked, nothing is sent out |
+| `LINK_BLOCK` | - | `fake-bank.com,bad.net` | Sites that always count as dangerous |

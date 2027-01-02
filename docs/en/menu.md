@@ -23,13 +23,18 @@ It opens by itself on the first install, and later with `./.oneshot/oneshot setu
    [ ]  6  Bot Check       Tells bots from people, Cloudflare Turnstile
    [ ]  7  Login Fields    Checks user name and password length
    [ ]  8  Fail2ban        Bans attacking addresses (needs sudo)
+
+  Checks
    [ ]  9  Gateway Alert   Warns about possible ARP spoofing
+   [x] 10  Server Check    Checks SSH, ports, updates and accounts      Runs by hand
+   [x] 11  Computer Check  Checks disk, Wi-Fi and screen lock           Checks all
+   [x] 12  Link Check      Looks up suspicious links in a list          Official list
 
   Backup and Maintenance
-   [x] 10  Restic          Makes encrypted backups                      No target yet
-   [ ] 11  Auto Update     Updates every night, rolls back on failure
-   [ ] 12  AI Skills       Instructions for AI assistants
-   [x] 13  Logs            What happened, who was blocked               90 days
+   [x] 13  Restic          Makes encrypted backups                      No target yet
+   [ ] 14  Auto Update     Updates every night, rolls back on failure
+   [ ] 15  AI Skills       Instructions for AI assistants
+   [x] 16  Logs            What happened, who was blocked               90 days
 
   Number: Add, set up or remove    A: Add all    Enter: Install    Q: Quit
   >
@@ -59,11 +64,16 @@ A part that is not listed cannot be installed on your machine: Git Hook needs a 
 | Login Fields | User name length and characters, password length, address of the login page | [Login protection](login-protection.md) |
 | Fail2ban | Failed attempts, time window, length of the ban, allowed addresses, web attackers | [fail2ban](fail2ban.md) |
 | Restic | Where backups are written | [Usage](usage.md) |
-| Gateway Alert | No questions, the number adds or removes it | [Server check](server-check.md) |
+| Gateway Alert | How often to check the gateway | [Server check](server-check.md) |
+| Server Check | Run by itself or not, time, ports opened on purpose, sections left out | [Server check](server-check.md) |
+| Computer Check | Sections left out | [Server check](server-check.md#the-admins-computer) |
+| Link Check | Ask the official list or not, your own block list | [Server check](server-check.md#suspicious-link) |
 | Auto Update, AI Skills | No questions, the number adds or removes it | [Updates](updates.md), [Skills](skills.md) |
 | Logs | How many days to keep them, also send to the system log | [Logs](logs.md) |
 
 Shield, Bot Check, Login Fields and Fail2ban show their standard settings first. Press Enter at "Are these settings fine?" to keep them.
+
+Server Check, Computer Check, Link Check and Logs are always selected: they need no installation and only have settings.
 
 If you remove the shield, Bot Check and Login Fields are removed too, because they run inside it.
 

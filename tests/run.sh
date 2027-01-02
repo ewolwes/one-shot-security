@@ -104,6 +104,11 @@ check "kalkan: hepsi degistirilebilir" "http://app:3000 web DetectionOnly 18099 
 
 check "bot kontrolu: Enter yerlesik kontrolu secer" "login 60 |" "$(sor setup_bot-check '\n\n' '$CHECK_SCOPE $CHECK_MINUTES $TURNSTILE_SITEKEY|$TURNSTILE_SECRET')"
 check "bot kontrolu: Turnstile ve butun sayfalar" "1x00000000000000000000AA 1x0000000000000000000000000000000AA all uye-ol 30 /api/" "$(sor setup_bot-check '2\n1x00000000000000000000AA\n1x0000000000000000000000000000000AA\nh\n2\nuye-ol\n30\n/api/\n' '$TURNSTILE_SITEKEY $TURNSTILE_SECRET $CHECK_SCOPE $SHIELD_LOGIN_PATHS $CHECK_MINUTES $CHECK_SKIP')"
+check "gecit uyarisi: sure secilir" 15 "$(sor setup_gateway '3\n' '$GATEWAY_MINUTES')"
+check "sunucu: zaman, port ve bolum" "weekly 06:30 25,587 updates" "$(sor 'can_schedule_root() { :; }; setup_server' '3\n6:30\n06:30\n25,99999\n25,587\nupdates\n' '$SERVER_SCHEDULE $SERVER_TIME $SERVER_PORTS $SERVER_SKIP')"
+check "sunucu: yetki yoksa zamanlanmaz" "off|" "$(sor 'can_schedule_root() { return 1; }; setup_server' '\n\n' '$SERVER_SCHEDULE|$SERVER_PORTS')"
+check "bilgisayar: gecersiz bolum yeniden sorulur" "wifi,lock" "$(sor setup_device 'kamera\nwifi,lock\n' '$DEVICE_SKIP')"
+check "baglanti: liste kapatilir, kendi listesi" "no kotu.example,sahte.net" "$(sor setup_link '2\nkotu.example,sahte.net\n' '$LINK_ONLINE $LINK_BLOCK')"
 check "eksik anahtar yerlesik kontrole doner" "|" "$(sor setup_bot-check '2\n1x00000000000000000000AA\n\n\n' '$TURNSTILE_SITEKEY|$TURNSTILE_SECRET')"
 check "giris alanlari: ters aralik yeniden sorulur" "5-20 any 10-64" "$(sor setup_login-guard 'h\n20-5\n5-20\n2\n10-64\n\n' '$LOGIN_USER_LENGTH $LOGIN_USER_CHARS $LOGIN_PASS_LENGTH')"
 run env TURNSTILE_SECRET='gizli;id' "$K/oneshot" version; check "gecersiz anahtar reddedilir, yazilmaz" "2 yok" "$rc $(has 'gizli;id')"
@@ -117,7 +122,7 @@ eksik="$(for k in $(kit tr 'echo $SETTING_KEYS'); do for f in docs/tr/ayarlar.md
 check "her ayar belgelerde ve sablonda" "" "$eksik"
 eksik="$(for k in scan web server device link gateway password shield fail2ban backup restore logs setup update autoupdate verify tool skills version help; do for f in docs/tr/kullanim.md docs/en/usage.md; do grep -qE "^\| \`${k}[ \`]" "$ROOT/$f" || echo "$f:$k"; done; done)"
 check "her komut belgelerde" "" "$eksik"
-eksik="$(for d in tr en; do for c in opengrep gitleaks osv-scanner hook shield bot-check login-guard fail2ban gateway restic autoupdate skills logs; do
+eksik="$(for d in tr en; do for c in opengrep gitleaks osv-scanner hook shield bot-check login-guard fail2ban gateway server device link restic autoupdate skills logs; do
   grep -qF "$(kit $d "component_info $c")" "$ROOT/docs/$d/menu.md" || echo "$d:$c"; done; done)"
 check "her menu satiri belgelerde" "" "$eksik"
 check "yanlis alarm isaretleri yardimda dogru yazili" "2 2" "$(cat "$ROOT"/help/*.txt | grep -c 'gitleaks:allow') $(cat "$ROOT"/help/*.txt | grep -c ' nosemgrep ')"
@@ -168,11 +173,16 @@ check "baglanti: sitenin baska sayfasi" "1 yok var" "$(bag 'https://ortak.exampl
 check "baglanti: baskasinin sayfasi alt alan adini suclamaz" "0 yok yok" "$(bag 'https://alt.ortak.example')"
 check "baglanti: ulasilamazsa veya liste yarimsa temiz demez" "2 yok yok 2 yok yok" "$(bag bozuk.example) $(bag uzun.example)"
 check "baglanti: kisaltilmis ve gecersiz adres" "2 yok yok 2 yok yok" "$(bag 'https://bit.ly/a') $(bag 'merhaba')"
+export LINK_BLOCK=engelli.example
+check "baglanti: kendi engel listesi, alt alan adi" "1 var yok 1 var yok 0 yok yok" "$(bag engelli.example) $(bag 'https://a.engelli.example/x') $(bag 'https://benengelli.example')"
+check "baglanti: liste kapaliyken temiz demez" "2 yok yok 1 var yok" "$(LINK_ONLINE=no bag sahte.example) $(LINK_ONLINE=no bag engelli.example)"
+unset LINK_BLOCK
 check "baglanti: ozel anahtar kayda gecmez" 0 "$(grep -c ozelanahtar "$K/monitor/logs/events.jsonl")"
 
 # --- bilgisayar denetimi: sonuc makineye gore degisir, betik hatasi olmamali
 run "$K/oneshot" device; check "bilgisayar denetimi calisir" evet "$([ "$rc" -le 2 ] && [ "$(has Yalniz)" = var ] && echo evet)"
-if [ "$(uname -s)" != Linux ]; then check "bilgisayar denetimi sonuc verir" "evet var" "$([ "$rc" -le 1 ] && echo evet) $(has 'OK\|EKSIK')"; cat "$T/out"
+DEVICE_SKIP=wifi,disk,lock,startup run "$K/oneshot" device; check "bilgisayar: kapatilan bolume bakilmaz" "var yok" "$(has 'bakilmadi: wifi,disk,lock,startup') $(has 'Disk ')"
+if [ "$(uname -s)" != Linux ]; then run "$K/oneshot" device; check "bilgisayar denetimi sonuc verir" "evet var" "$([ "$rc" -le 1 ] && echo evet) $(has 'OK\|EKSIK')"; cat "$T/out"
   run "$K/oneshot" server; check "sunucu denetimi yalniz Linux'ta" 2 $rc; fi
 
 # --- yardim, skill, dogrudan arac

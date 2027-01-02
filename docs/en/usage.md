@@ -12,6 +12,7 @@ Every command starts with `./.oneshot/oneshot`, on Windows with `.oneshot\onesho
 | `scan [folder]` | Looks for code flaws, vulnerable packages and secrets |
 | `web https://example.com [domain]` | Checks HTTPS, headers, cookies, email and DNS |
 | `server` | [VPS check](server-check.md): SSH, firewall, ports, updates, altered files |
+| `server on` | Schedules the check. Also `status` and `off` |
 | `device` | Checks the computer you use to reach the server |
 | `link "https://..."` | Looks up a suspicious link in the list of malicious addresses without opening it |
 | `password` | Checks whether a password is in known leaks |

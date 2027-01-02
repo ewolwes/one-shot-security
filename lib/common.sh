@@ -14,6 +14,7 @@ SETTING_KEYS="$SETTING_KEYS SHIELD_LOGIN_RATE SHIELD_TRUSTED_PROXY SHIELD_REAL_I
 SETTING_KEYS="$SETTING_KEYS F2B_MAXRETRY F2B_FINDTIME F2B_BANTIME F2B_ALLOW F2B_WEB"
 SETTING_KEYS="$SETTING_KEYS SHIELD_LOGIN_PATHS CHECK_SCOPE CHECK_MINUTES CHECK_SKIP TURNSTILE_SITEKEY TURNSTILE_SECRET"
 SETTING_KEYS="$SETTING_KEYS LOGIN_USER_LENGTH LOGIN_USER_CHARS LOGIN_PASS_LENGTH"
+SETTING_KEYS="$SETTING_KEYS SERVER_SCHEDULE SERVER_TIME SERVER_PORTS SERVER_SKIP GATEWAY_MINUTES DEVICE_SKIP LINK_ONLINE LINK_BLOCK"
 : "${ONESHOT_LANG:=}"
 
 # Iki dilli metin: T "turkce" "english"
@@ -34,7 +35,7 @@ valid_setting() {
     ONESHOT_LANG) [[ "$v" =~ ^(tr|en)$ ]] ;;
     ONESHOT_COMPONENTS) [[ "$v" =~ ^[a-z0-9,-]*$ ]] ;;
     ONESHOT_LOG_DAYS) [[ "$v" =~ ^[1-9][0-9]{0,3}$ ]] ;;
-    ONESHOT_SYSLOG|F2B_WEB) [[ "$v" =~ ^(yes|no)$ ]] ;;
+    ONESHOT_SYSLOG|F2B_WEB|LINK_ONLINE) [[ "$v" =~ ^(yes|no)$ ]] ;;
     SHIELD_BACKEND) [[ "$v" =~ ^https?://[][A-Za-z0-9._:-]+(/[A-Za-z0-9._/-]*)?$ ]] ;;
     SHIELD_NETWORK) [[ "$v" =~ ^[A-Za-z0-9][A-Za-z0-9_.-]*$ ]] ;;
     SCAN_LEVEL) [[ "$v" =~ ^(all|error)$ ]] ;;
@@ -55,6 +56,13 @@ valid_setting() {
     LOGIN_USER_CHARS) [[ "$v" =~ ^(ascii|any)$ ]] ;;
     F2B_MAXRETRY) [[ "$v" =~ ^[1-9][0-9]?$ ]] ;;
     F2B_FINDTIME|F2B_BANTIME) [[ "$v" =~ ^[1-9][0-9]{0,5}[smhdw]$ ]] ;;
+    SERVER_SCHEDULE) [[ "$v" =~ ^(off|daily|weekly)$ ]] ;;
+    SERVER_TIME) [[ "$v" =~ ^([01][0-9]|2[0-3]):[0-5][0-9]$ ]] ;;
+    SERVER_PORTS) [[ "$v" =~ ^[1-9][0-9]{0,4}(,[1-9][0-9]{0,4})*$ ]] || return 1; for i in ${v//,/ }; do [ "$i" -le 65535 ] || return 1; done ;;
+    SERVER_SKIP) [[ "$v" =~ ^(ssh|network|updates|system)(,(ssh|network|updates|system))*$ ]] ;;
+    GATEWAY_MINUTES) [[ "$v" =~ ^(1|2|5|10|15|30)$ ]] ;;
+    DEVICE_SKIP) [[ "$v" =~ ^(wifi|disk|lock|startup)(,(wifi|disk|lock|startup))*$ ]] ;;
+    LINK_BLOCK) [[ "$v" =~ ^[a-z0-9-]+(\.[a-z0-9-]+)+(,[a-z0-9-]+(\.[a-z0-9-]+)+)*$ ]] ;;
     *) return 1 ;;
   esac
 }
@@ -81,6 +89,8 @@ settings_load() {
   : "${SHIELD_LOGIN_PATHS:=login,signin,sign-in,logon,signup,register,giris}"
   : "${CHECK_SCOPE:=login}" "${CHECK_MINUTES:=60}" "${CHECK_SKIP:=}" "${TURNSTILE_SITEKEY:=}" "${TURNSTILE_SECRET:=}"
   : "${LOGIN_USER_LENGTH:=3-64}" "${LOGIN_USER_CHARS:=ascii}" "${LOGIN_PASS_LENGTH:=8-128}"
+  : "${SERVER_SCHEDULE:=off}" "${SERVER_TIME:=07:00}" "${SERVER_PORTS:=}" "${SERVER_SKIP:=}"
+  : "${GATEWAY_MINUTES:=5}" "${DEVICE_SKIP:=}" "${LINK_ONLINE:=yes}" "${LINK_BLOCK:=}"
   # Kurulumdan once bilesen listesi yoktur: dort arac secili sayilir.
   : "${ONESHOT_COMPONENTS:=${TOOLS// /,}}"
   settings_check
@@ -134,6 +144,18 @@ cron_set() { # kimlik satir
   case "$HERE" in *[\'%]*) die "$(T "Klasor yolunda ' veya % olmamali" "The folder path must not contain ' or %")" ;; esac
   { crontab -l 2>/dev/null | grep -vF "# $1"; [ -z "$2" ] || printf '%s # %s\n' "$2" "$1"; } | crontab - || die crontab
 }
+
+server_plan() { # insanin okuyacagi zamanlama
+  case "$SERVER_SCHEDULE" in
+    daily) T "Her gun $SERVER_TIME" "Daily $SERVER_TIME" ;;
+    weekly) T "Pazartesi $SERVER_TIME" "Mondays $SERVER_TIME" ;;
+    *) T "Elle calisir" "Runs by hand" ;;
+  esac
+}
+
+# Zamanlanmis denetim parola soramaz: root veya parolasiz sudo gerekir (-k: hatirlanan parola sayilmaz).
+can_schedule_root() { command -v crontab >/dev/null 2>&1 && { [ "$(id -u)" = 0 ] || sudo -k -n true 2>/dev/null; }; }
+in_list() { case ",$2," in *",$1,"*) return 0 ;; *) return 1 ;; esac; } # oge liste
 
 fail2ban_possible() {
   command -v apt-get >/dev/null 2>&1 && [ -d /run/systemd/system ] && { [ "$(id -u)" = 0 ] || command -v sudo >/dev/null 2>&1; }

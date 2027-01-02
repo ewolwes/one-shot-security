@@ -79,6 +79,7 @@ hook_remove() {
 }
 
 if [ "$ACTION" = uninstall ]; then
+  [ "$SERVER_SCHEDULE" = off ] || bash "$HERE/oneshot" server off
   for c in autoupdate gateway fail2ban shield; do
     if has_component "$c"; then
       case "$c" in shield) a=stop ;; *) a=off ;; esac
@@ -213,6 +214,8 @@ install_all() {
   part shield "shield restart" "shield stop"
   part fail2ban "fail2ban on" "fail2ban off"
   part gateway "gateway on" "gateway off"
+  if [ "$SERVER_SCHEDULE" != off ]; then bash "$HERE/oneshot" server on || FAILED=1
+  elif [[ "$(crontab -l 2>/dev/null)" == *"# one-shot-server $HERE"* ]]; then bash "$HERE/oneshot" server off || FAILED=1; fi
   part autoupdate "autoupdate on" "autoupdate off"
   if has_component skills; then step "$(component_name skills)"; bash "$HERE/oneshot" skills "$PROJECT/.agents/skills" || FAILED=1; fi
   return "$FAILED"

@@ -1,5 +1,11 @@
 # Değişiklikler / Changelog
 
+## 1.4.0
+
+- Sunucu, bilgisayar, bağlantı ve geçit denetimleri kurulum menüsünde; her birinin kendi ayarı var. / Server, computer, link and gateway checks are in the setup menu, each with its own settings.
+- `server on`: sunucu denetimi her gün veya her hafta kendiliğinden çalışır. / The server check can run by itself every day or week.
+- İzin verilen portlar, atlanan bölümler, kendi engel listeniz, geçit denetim süresi. / Allowed ports, skipped sections, your own block list, gateway interval.
+
 ## 1.3.0
 
 - `server`: VPS denetimi; SSH, güvenlik duvarı, açık portlar, güncellemeler, değiştirilmiş sistem dosyaları, hesaplar. / VPS check: SSH, firewall, open ports, updates, altered system files, accounts.

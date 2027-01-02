@@ -35,6 +35,22 @@ for a in 'EKSIK.*Parolayla giris acik' 'EKSIK.*Root parolayla girebilir' 'EKSIK.
 check "yalniz ic agda dinleyen port sayilmaz" yok "$(has 5432)"
 check "denetim /etc altinda bir sey degistirmez" "$before" "$(sh_ 'find /etc -type f -exec sha256sum {} + | sort | sha256sum')"
 
+# --- ayarlar: izinli port, kapatilan bolum, zamanlama
+run srv env SERVER_PORTS=6379 SERVER_SKIP=updates "$K" server
+check "izin verilen port eksik sayilmaz" "yok var" "$(has 'acik port: 6379') $(has 'OK.*izin verdikleriniz: 6379')"
+check "kapatilan bolume bakilmaz" "var yok" "$(has 'bakilmadi: updates') $(has '== Guncelleme')"
+gorev() { sh_ "crontab -l 2>/dev/null | grep 'one-shot-server' | cut -d' ' -f1-5 | paste -sd'|' -"; }
+run srv "$K" server on; check "zamanlama acilir" "0 0 7 * * *" "$rc $(gorev)"
+run srv env SERVER_SCHEDULE=weekly SERVER_TIME=08:09 "$K" server on; check "zaman degisir, tek gorev kalir" "0 9 8 * * 1" "$rc $(gorev)"
+run srv "$K" server status; check "durum zamani ve son denetimi gosterir" "var var" "$(has 'Pazartesi 08:09') $(has 'Son denetim')"
+run srv env GATEWAY_MINUTES=15 "$K" gateway on; check "gecit suresi ayarlanir" "0 1" "$rc $(sh_ "crontab -l | grep -cF '*/15 * * * *'")"
+run srv "$K" gateway off
+run srv /opt/.oneshot/install.sh --yes --without opengrep,gitleaks,osv-scanner,restic; check "kurulum zamanlamayi korur" "0 9 8 * * 1" "$rc $(gorev)"
+run srv "$K" server off; check "zamanlama kapanir" "0 " "$rc $(gorev)"
+run srv "$K" server on; run srv /opt/.oneshot/install.sh --uninstall; check "kaldirma gorevi siler" "0 " "$rc $(gorev)"
+sh_ 'useradd -m yetkisiz; chmod -R a+rX /opt/.oneshot'
+run docker exec -u yetkisiz "$N" "$K" server on; check "yetkisi olmayan zamanlayamaz" 2 "$rc"
+
 # --- parola calan degisiklikler
 sh_ 'cp /usr/sbin/sshd /root/sshd.asil; printf x >> /usr/sbin/sshd; echo /tmp/a.so > /root/preload; cp /root/preload /etc/ld.so.preload
   echo "auth optional pam_exec.so expose_authtok /tmp/cal" >> /etc/pam.d/common-auth' 2>/dev/null

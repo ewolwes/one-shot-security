@@ -83,12 +83,21 @@ okuyabilmek icin yonetici izni ister.
   Hesaplar     Root yetkili veya parolasiz hesap, SSH anahtarlari, yeni gorevler
 
 Cikis kodu: 0 tamam, 1 eksik var.
+
+  oneshot server on | off     Kendiliginden calistir (root gerekir)
+  oneshot server status       Zamani ve son sonuc
+
+Ayarlar: SERVER_SCHEDULE=daily|weekly  SERVER_TIME=07:00
+  SERVER_PORTS=25,587         Bilerek acik portlar
+  SERVER_SKIP=updates         Bakilmayan bolumler: ssh, network, updates, system
 ## device
 oneshot device
 
 Sunucuya baglandiginiz bilgisayari denetler: sifresiz Wi-Fi aglari, disk
 sifreleme, ekran kilidi, kendiliginden baslayan programlar. Yalniz okur.
 Linux, macOS ve Windows'ta calisir.
+
+Ayar: DEVICE_SKIP=wifi,lock   Bakilmayan bolumler: wifi, disk, lock, startup
 ## link
 oneshot link ADRES
 
@@ -99,12 +108,17 @@ SMS veya e-postadaki baglantiyi acmadan, resmi zararli adres listesinde arar
 
 Listede olmamasi guvenli demek degildir. Cikis kodu: 0 listede yok, 1 listede,
 2 sorgulanamadi.
+
+Ayarlar: LINK_BLOCK=sahte.com,kotu.net   Kendi engel listeniz
+         LINK_ONLINE=no                  Resmi listeye sorma
 ## gateway
 oneshot gateway on|off|status
 
 Ag gecidinin donanim adresini (MAC) 5 dakikada bir denetler. Degisirse
 "oneshot logs" ve sistem gunlugune yazar. ARP Spoofing'i haber verir, engellemez.
 Linux icindir, crontab kullanir.
+
+Ayar: GATEWAY_MINUTES=15      1, 2, 5, 10, 15 veya 30. Sonra: gateway on
 ## password
 oneshot password
 
@@ -174,7 +188,7 @@ One Shot Security
   Tarama
     scan [klasor]              Kodu, paketleri ve gizli bilgileri tara
     web https://site [alan]    Sitenin HTTPS, baslik, cerez, e-posta ve DNS ayarlari
-    server                     Sunucu (VPS) guvenlik denetimi
+    server [on|off|status]     Sunucu (VPS) guvenlik denetimi
     device                     Yonetici bilgisayarinin denetimi
     link ADRES                 Supheli baglanti zararli adres listesinde mi
     password                   Parola sizdirilmis mi
@@ -211,6 +225,8 @@ Ayarlar .oneshot/settings.conf dosyasinda durur:
   BACKUP_TARGET                  Yedek hedefi
   SHIELD_*                       oneshot help shield
   CHECK_*  LOGIN_*  TURNSTILE_*  oneshot help login
+  SERVER_*  GATEWAY_*            oneshot help server, oneshot help gateway
+  DEVICE_*  LINK_*               oneshot help device, oneshot help link
   F2B_MAXRETRY            5      Kac yanlis denemede yasak
   F2B_FINDTIME            10m    Denemeler ne kadar surede sayilir
   F2B_BANTIME             10m    Ilk yasak suresi

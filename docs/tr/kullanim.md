@@ -12,6 +12,7 @@ Her komut `./.oneshot/oneshot` ile başlar, Windows'ta `.oneshot\oneshot.cmd` il
 | `scan [klasör]` | Kod hatası, açıklı paket ve gizli bilgi arar |
 | `web https://example.com [alan-adı]` | HTTPS, başlık, çerez, e-posta ve DNS ayarlarını denetler |
 | `server` | [VPS denetimi](sunucu-denetimi.md): SSH, güvenlik duvarı, portlar, güncelleme, değiştirilmiş dosyalar |
+| `server on` | Denetimi zamanlar. `status` ve `off` da olur |
 | `device` | Sunucuya bağlandığınız bilgisayarı denetler |
 | `link "https://..."` | Şüpheli bağlantıyı açmadan zararlı adres listesinde arar |
 | `password` | Parola bilinen sızıntılarda var mı bakar |

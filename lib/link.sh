@@ -40,6 +40,14 @@ cmd_link() {
   esac
   [[ ! "$host" =~ ^[0-9.]+$ ]] || info "$(T "Ad yerine IP adresi kullaniyor" "Uses an IP address instead of a name")"
 
+  # Once kendi engel listeniz: site veya alt alan adi.
+  for site in ${LINK_BLOCK//,/ }; do
+    case "$host" in "$site"|*".$site")
+      say "  [$(T TEHLIKELI DANGEROUS)] $(T "Kendi engel listenizde" "On your own block list"): $site"; return 1 ;;
+    esac
+  done
+  [ "$LINK_ONLINE" = yes ] || die "$(T "Resmi liste sorgusu ayarla kapatildi; yalniz kendi listenize bakildi, sonuc yok" "The official list is turned off in the settings; only your own list was checked, no result")"
+
   # Alt alan adi listede yoksa ust alan adina da bakilir (com.tr gibi ortak uzantilar haric).
   site="$host"
   while :; do

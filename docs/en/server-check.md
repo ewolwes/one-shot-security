@@ -18,7 +18,28 @@ It only reads and changes no setting. It asks for admin rights so that it can re
 | Password stealers | Do SSH, PAM and sudo files match their packages, `ld.so.preload`, PAM settings that run a program | If you did not change them, treat the server as compromised: disconnect it, reinstall, replace passwords and keys |
 | Accounts | Accounts with root rights or no password, SSH keys, tasks changed in the last 7 days | Remove keys and tasks you do not recognise |
 
-Exit code 0 means fine, 1 means something is missing. Crontab line to run it every morning: `0 7 * * * /project/.oneshot/oneshot server`
+Exit code 0 means fine, 1 means something is missing.
+
+### Running it by itself
+
+```bash
+./.oneshot/oneshot server on
+./.oneshot/oneshot server status
+./.oneshot/oneshot server off
+```
+
+The standard time is 07:00 every day. It cannot ask for a password, so the toolkit must be installed as root (or with sudo that needs no password). Read the result with `oneshot logs server`; no email is sent.
+
+### Settings
+
+Change them in the `./.oneshot/oneshot setup` menu or in front of the command:
+
+```bash
+SERVER_SCHEDULE=weekly SERVER_TIME=06:30 ./.oneshot/oneshot server on
+SERVER_PORTS=25,587 SERVER_SKIP=updates ./.oneshot/oneshot server
+```
+
+The first line is saved, the second applies to that run only. All settings: [Settings](settings.md#checks)
 
 ## Gateway alert
 
@@ -27,7 +48,7 @@ Exit code 0 means fine, 1 means something is missing. Crontab line to run it eve
 ./.oneshot/oneshot gateway status
 ```
 
-Checks the hardware address (MAC) of the gateway every 5 minutes. A change is written to `oneshot logs` and to the system log. It reports ARP spoofing, it does not stop it. Maintenance by your provider can change the address too, so ask them first.
+Checks the hardware address (MAC) of the gateway every 5 minutes. To change that: `GATEWAY_MINUTES=15 ./.oneshot/oneshot gateway on`. A change is written to `oneshot logs` and to the system log. It reports ARP spoofing, it does not stop it. Maintenance by your provider can change the address too, so ask them first.
 
 ## The admin's computer
 
@@ -35,7 +56,7 @@ Checks the hardware address (MAC) of the gateway every 5 minutes. A change is wr
 ./.oneshot/oneshot device
 ```
 
-Run it on the computer you use to reach the server. It checks for open Wi-Fi networks joined automatically, disk encryption, the screen lock and programs that start by themselves. Linux, macOS and Windows.
+Run it on the computer you use to reach the server. It checks for open Wi-Fi networks joined automatically, disk encryption, the screen lock and programs that start by themselves. Linux, macOS and Windows. To leave a section out, set for example `DEVICE_SKIP=wifi`.
 
 ## Suspicious link
 
@@ -43,7 +64,7 @@ Run it on the computer you use to reach the server. It checks for open Wi-Fi net
 ./.oneshot/oneshot link "https://parcel.example/track"
 ```
 
-Looks up a link from a text message or email in the list of the [Turkish Cyber Security Presidency](https://siberguvenlik.gov.tr) without opening it. Only the site name is sent to that server, not the whole link.
+Looks up a link from a text message or email in the list of the [Turkish Cyber Security Presidency](https://siberguvenlik.gov.tr) without opening it. Only the site name is sent to that server, not the whole link. To send nothing at all, set `LINK_ONLINE=no`; then only your own list (`LINK_BLOCK`) is checked.
 
 ## Known limits
 

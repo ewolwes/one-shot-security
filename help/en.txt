@@ -84,12 +84,21 @@ admin rights so that it can read.
   Accounts     Accounts with root rights or no password, SSH keys, new tasks
 
 Exit code: 0 fine, 1 something is missing.
+
+  oneshot server on | off     Run it by itself (needs root)
+  oneshot server status       Schedule and last result
+
+Settings: SERVER_SCHEDULE=daily|weekly  SERVER_TIME=07:00
+  SERVER_PORTS=25,587         Ports opened on purpose
+  SERVER_SKIP=updates         Sections left out: ssh, network, updates, system
 ## device
 oneshot device
 
 Checks the computer you use to reach the server: open Wi-Fi networks, disk
 encryption, screen lock, programs that start by themselves. Read only.
 Works on Linux, macOS and Windows.
+
+Setting: DEVICE_SKIP=wifi,lock   Sections left out: wifi, disk, lock, startup
 ## link
 oneshot link ADDRESS
 
@@ -101,12 +110,17 @@ name is sent. Put the address in quotes:
 
 Not being on the list does not mean it is safe. Exit code: 0 not listed,
 1 listed, 2 no result.
+
+Settings: LINK_BLOCK=fake.com,bad.net    Your own block list
+          LINK_ONLINE=no                 Do not ask the official list
 ## gateway
 oneshot gateway on|off|status
 
 Checks the hardware address (MAC) of the gateway every 5 minutes. A change is
 written to "oneshot logs" and the system log. It reports ARP spoofing, it does
 not stop it. For Linux, uses crontab.
+
+Setting: GATEWAY_MINUTES=15   1, 2, 5, 10, 15 or 30. Then: gateway on
 ## password
 oneshot password
 
@@ -176,7 +190,7 @@ One Shot Security
   Scan
     scan [folder]              Scan code, packages and secrets
     web https://site [domain]  Check HTTPS, headers, cookies, email and DNS
-    server                     Security check of a server (VPS)
+    server [on|off|status]     Security check of a server (VPS)
     device                     Check of the admin's own computer
     link ADDRESS               Is a suspicious link on the list of malicious addresses
     password                   Check whether a password has leaked
@@ -213,6 +227,8 @@ Settings are stored in .oneshot/settings.conf:
   BACKUP_TARGET                  Backup target
   SHIELD_*                       oneshot help shield
   CHECK_*  LOGIN_*  TURNSTILE_*  oneshot help login
+  SERVER_*  GATEWAY_*            oneshot help server, oneshot help gateway
+  DEVICE_*  LINK_*               oneshot help device, oneshot help link
   F2B_MAXRETRY            5      Failed attempts before a ban
   F2B_FINDTIME            10m    Time window for attempts
   F2B_BANTIME             10m    Length of the first ban

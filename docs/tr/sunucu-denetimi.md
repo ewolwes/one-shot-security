@@ -18,7 +18,28 @@ Yalnız okur, hiçbir ayarı değiştirmez. Okuyabilmek için yönetici izni ist
 | Parola çalan değişiklikler | SSH, PAM ve sudo dosyaları paketteki hâliyle aynı mı, `ld.so.preload`, program çalıştıran PAM ayarı | Siz değiştirmediyseniz sunucuyu ele geçirilmiş sayın: ağdan ayırın, temiz kurulum yapın, parolaları ve anahtarları yenileyin |
 | Hesaplar | Root yetkili veya parolasız hesap, SSH anahtarları, son 7 günde değişen görevler | Tanımadığınız anahtarı ve görevi silin |
 
-Çıkış kodu 0 tamam, 1 eksik var demektir. Her sabah çalıştırmak için crontab satırı: `0 7 * * * /proje/.oneshot/oneshot server`
+Çıkış kodu 0 tamam, 1 eksik var demektir.
+
+### Kendiliğinden çalıştırma
+
+```bash
+./.oneshot/oneshot server on
+./.oneshot/oneshot server status
+./.oneshot/oneshot server off
+```
+
+Standart zaman her gün 07:00. Parola soramayacağı için paketin root ile (veya parolasız sudo ile) kurulmuş olması gerekir. Sonuç `oneshot logs server` ile okunur, e-posta gönderilmez.
+
+### Ayarlar
+
+`./.oneshot/oneshot setup` menüsünden veya komutun başına yazarak değişir:
+
+```bash
+SERVER_SCHEDULE=weekly SERVER_TIME=06:30 ./.oneshot/oneshot server on
+SERVER_PORTS=25,587 SERVER_SKIP=updates ./.oneshot/oneshot server
+```
+
+Birinci satır kaydedilir, ikincisi yalnız o çalıştırma için geçerlidir. Bütün ayarlar: [Ayarlar](ayarlar.md#denetimler)
 
 ## Ağ geçidi uyarısı
 
@@ -27,7 +48,7 @@ Yalnız okur, hiçbir ayarı değiştirmez. Okuyabilmek için yönetici izni ist
 ./.oneshot/oneshot gateway status
 ```
 
-Geçidin donanım adresini (MAC) 5 dakikada bir denetler. Değişirse `oneshot logs` çıktısına ve sistem günlüğüne yazar. ARP Spoofing'i engellemez, haber verir. Sağlayıcının bakımı da adresi değiştirebilir, önce ona sorun.
+Geçidin donanım adresini (MAC) 5 dakikada bir denetler. Süreyi değiştirmek için: `GATEWAY_MINUTES=15 ./.oneshot/oneshot gateway on`. Değişirse `oneshot logs` çıktısına ve sistem günlüğüne yazar. ARP Spoofing'i engellemez, haber verir. Sağlayıcının bakımı da adresi değiştirebilir, önce ona sorun.
 
 ## Yönetici bilgisayarı
 
@@ -35,7 +56,7 @@ Geçidin donanım adresini (MAC) 5 dakikada bir denetler. Değişirse `oneshot l
 ./.oneshot/oneshot device
 ```
 
-Sunucuya bağlandığınız bilgisayarda çalıştırın. Şifresiz Wi-Fi ağına kendiliğinden bağlanma, disk şifreleme, ekran kilidi ve kendiliğinden başlayan programlara bakar. Linux, macOS ve Windows.
+Sunucuya bağlandığınız bilgisayarda çalıştırın. Şifresiz Wi-Fi ağına kendiliğinden bağlanma, disk şifreleme, ekran kilidi ve kendiliğinden başlayan programlara bakar. Linux, macOS ve Windows. Bir bölümü kapatmak için `DEVICE_SKIP=wifi` gibi bir ayar verin.
 
 ## Şüpheli bağlantı
 
@@ -43,7 +64,7 @@ Sunucuya bağlandığınız bilgisayarda çalıştırın. Şifresiz Wi-Fi ağın
 ./.oneshot/oneshot link "https://ornek-kargo.example/takip"
 ```
 
-SMS veya e-postayla gelen bağlantıyı açmadan, [T.C. Siber Güvenlik Başkanlığı](https://siberguvenlik.gov.tr) listesinde arar. O sunucuya yalnız site adı gider, bağlantının tamamı gitmez.
+SMS veya e-postayla gelen bağlantıyı açmadan, [T.C. Siber Güvenlik Başkanlığı](https://siberguvenlik.gov.tr) listesinde arar. O sunucuya yalnız site adı gider, bağlantının tamamı gitmez. Hiçbir şey gitmesin isterseniz `LINK_ONLINE=no`; o zaman yalnız kendi listenize (`LINK_BLOCK`) bakılır.
 
 ## Bilinen sınırlar
 
