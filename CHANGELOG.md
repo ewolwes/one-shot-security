@@ -8,6 +8,7 @@
 - Tarama artık geçici klasörünü siliyor ve sonunda hata satırı yazmıyor. / The scan now removes its temporary folder and no longer prints an error line at the end.
 - Kurulum komutu, yalnız testleri geçen sürümü gösteren `stable` dalını kullanıyor. / The install command uses the `stable` branch, which only points to tested releases.
 - Haftalık güncelleme aracı düzeltildi. / Fixed the weekly update tool.
+- Not: Bu sürüm Apple işlemcili (M serisi) Mac'lerde denenmedi, GitHub boş test makinesi veremedi. Intel Mac, Linux ve Windows testleri geçti. / Note: This release was not tested on Apple silicon (M series) Macs because GitHub had no free test machine. Intel Mac, Linux and Windows tests passed.
 
 ## 1.1.0
 
