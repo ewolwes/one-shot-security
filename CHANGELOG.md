@@ -3,6 +3,8 @@
 ## 1.1.1
 
 - Tarama artık geçici klasörünü siliyor ve sonunda hata satırı yazmıyor. / The scan now removes its temporary folder and no longer prints an error line at the end.
+- Kurulum komutu, yalnız testleri geçen sürümü gösteren `stable` dalını kullanıyor. / The install command uses the `stable` branch, which only points to tested releases.
+- Haftalık güncelleme aracı düzeltildi. / Fixed the weekly update tool.
 
 ## 1.1.0
 

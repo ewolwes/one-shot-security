@@ -25,7 +25,9 @@ jobs:
       - run: shellcheck -S warning -x install.sh oneshot lib/*.sh tests/*.sh
       - name: Yayinci kaydiyla karsilastir
         env: {GH_TOKEN: "${{ github.token }}"}
-        run: tests/upstream.sh "$RUNNER_TEMP/dl"
+        run: |
+          tests/upstream.sh "$RUNNER_TEMP/dl"
+          python3 tools/bump.py --min-age 99999 # guncelleme araci dosyalari okuyabiliyor mu
       - name: ClamAV
         run: |
           sudo apt-get update -qq && sudo apt-get install -y -qq clamav >/dev/null
@@ -41,7 +43,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        os: [ubuntu-24.04, ubuntu-24.04-arm, macos-15, macos-15-intel, windows-2025]
+        os: [ubuntu-24.04, ubuntu-24.04-arm, macos-26, macos-15-intel, windows-2025]
     runs-on: ${{ matrix.os }}
     timeout-minutes: 15
     defaults:
@@ -93,3 +95,5 @@ jobs:
           if gh release view "v$v" >/dev/null 2>&1; then echo "v$v zaten yayinda"; exit 0; fi
           awk -v h="## $v" '$0==h{on=1; next} /^## /{on=0} on' CHANGELOG.md > "$RUNNER_TEMP/not.md"
           gh release create "v$v" --target "$GITHUB_SHA" --title "v$v" --notes-file "$RUNNER_TEMP/not.md"
+          # README bu dali kurdurur: yalniz testleri gecen surume ilerler.
+          gh api --silent -X PATCH "repos/$GITHUB_REPOSITORY/git/refs/heads/stable" -f sha="$GITHUB_SHA"

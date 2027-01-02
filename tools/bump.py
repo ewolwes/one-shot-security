@@ -82,7 +82,7 @@ def bump_images(min_age, notes, shown):
     lts = re.search(r"^lts\t\S+?:(\d+\.\d+)\.", text, re.M).group(1)
     patterns = {
         "lts": re.compile(rf"^({re.escape(lts)}\.\d+)-nginx-(\d{{12}})-lts$"),
-        "guncel": re.compile(r"^(4\.\d+\.\d+)-nginx-(\d{12})$"),
+        "current": re.compile(r"^(4\.\d+\.\d+)-nginx-(\d{12})$"),
     }
     tags = []
     for name in (lts, "4."):
@@ -110,7 +110,7 @@ def bump_images(min_age, notes, shown):
             versions[channel] = best[3]
             notes.append(f"- Kalkan `{channel}`: {old[1]} -> {best[1]} "
                          f"([CRS notlari](https://github.com/coreruleset/coreruleset/releases/tag/v{best[3]}))")
-    shown["OWASP CRS, ModSecurity (nginx)"] = f"{versions['lts']} LTS, {versions['guncel']}"
+    shown["OWASP CRS, ModSecurity (nginx)"] = f"{versions['lts']} LTS, {versions['current']}"
     path.write_text(text)
 
 
@@ -128,11 +128,10 @@ def main():
     major, minor, patch = old.split(".")
     new = f"{major}.{minor}.{int(patch) + 1}"
     (ROOT / "VERSION").write_text(new + "\n")
-    for path in [*ROOT.glob("*.md"), *ROOT.glob("docs/**/*.md"), ROOT / "docs" / "project-ci.yml"]:
+    for path in [*ROOT.glob("*.md"), *ROOT.glob("docs/**/*.md")]:
         if path.name == "CHANGELOG.md":
             continue
         text = before = path.read_text()
-        text = text.replace(f"--branch v{old} ", f"--branch v{new} ")
         for label, version in shown.items():
             text = re.sub(rf"^\| {re.escape(label)} \| [^|]+ \|", f"| {label} | {version} |", text, flags=re.M)
         if text != before:

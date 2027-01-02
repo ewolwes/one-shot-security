@@ -26,6 +26,7 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           MIN_AGE: ${{ inputs.min_age || '7' }}
         run: |
+          set -o pipefail
           python3 tools/bump.py --min-age "$MIN_AGE" | tee -a "$GITHUB_STEP_SUMMARY"
           if git diff --quiet; then exit 0; fi
           v="$(cat VERSION)"; dal="guncelleme/v$v"
