@@ -37,4 +37,4 @@ Left out:
 | Shield with Docker (`tests/shield.sh`) | Passed |
 | fail2ban: Debian 12, Debian 13, Ubuntu 24.04 (`tests/fail2ban.sh`) | Passed |
 
-These tests run on GitHub Actions after every code change and every Monday. Nothing is released until all of them pass. Version updates: [Updates](updates.md)
+These tests run on GitHub Actions after every code change and every Monday. A release is published automatically when all of them pass. The one exception is 1.2.0: its Apple silicon Mac test ran after the release and passed. Version updates: [Updates](updates.md)

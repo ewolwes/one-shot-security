@@ -2,6 +2,8 @@
 
 **Türkçe** | [English](README.en.md)
 
+[Hızlı başlangıç](#hızlı-başlangıç) · [Menü](docs/tr/menu.md) · [Komutlar](docs/tr/kullanim.md) · [Ayarlar](docs/tr/ayarlar.md) · [Saldırı tablosu](docs/tr/saldirilar.md) · [Belgeler](#belgeler)
+
 Projenize tek komutla kurulan, ücretsiz ve açık kaynak güvenlik paketi. Kodunuzu tarar, sitenizi denetler, canlı saldırıları süzer, saldıran adresi yasaklar, yedek alır ve kendini günceller.
 
 ## Hızlı başlangıç
@@ -45,6 +47,8 @@ Windows'ta `./.oneshot/oneshot` yerine `.oneshot\oneshot.cmd` yazın.
 
 ![Ana sayfa](docs/img/setup-tr.png)
 
+Numara yazınca parça eklenir, ayarlanır veya çıkarılır. Her satırın anlatımı: [Menü](docs/tr/menu.md). Hazır ayar şablonu: [settings.example.conf](settings.example.conf)
+
 ## Giriş sayfası koruması
 
 ![Giriş koruması](docs/img/login-tr.png)
@@ -77,6 +81,8 @@ Ayrı Docker ağları, kapalı portlar ve sunucu ayarları için adım adım anl
 | Belge | İçerik |
 |---|---|
 | [Kurulum](docs/tr/kurulum.md) | Sorular, sorusuz kurulum, kaldırma |
+| [Menü](docs/tr/menu.md) | Kurulum ana sayfası, tuşlar, her satırda ne sorulur |
+| [Ayarlar](docs/tr/ayarlar.md) | Bütün ayarlar, standart değerler, hazır şablon |
 | [Kullanım](docs/tr/kullanim.md) | Bütün komutlar ve çıkış kodları |
 | [Güvenli sistem rehberi](docs/tr/guvenli-sistem.md) | Docker ağları, sunucu, OWASP Top 10: adım adım |
 | [Kalkan](docs/tr/kalkan.md) | WAF ayarları, yanlış alarm, kendi kurallarınız |

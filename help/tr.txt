@@ -114,7 +114,7 @@ gitleaks: parola ve anahtar arar. "oneshot scan" icinde ve her commit'te calisir
   oneshot tool gitleaks dir . --redact      Dosyalarda ara
   oneshot tool gitleaks git . --redact      Git gecmisinde ara
 
-Yanlis alarm: satirin sonuna  Gitleaks:allow  yorumu ekleyin.
+Yanlis alarm: satirin sonuna  gitleaks:allow  yorumu ekleyin.
 ## osv-scanner
 osv-scanner: kullandiginiz paketlerde bilinen acik ve zararli surum arar.
 
@@ -126,7 +126,7 @@ opengrep: kodda hata kalibi arar.
   oneshot tool opengrep scan --config .oneshot/rules .
   oneshot tool opengrep scan --config .oneshot/rules --severity ERROR src/
 
-Yanlis alarm: satirin sonuna  Nosemgrep  yorumu ekleyin.
+Yanlis alarm: satirin sonuna  nosemgrep  yorumu ekleyin.
 ## restic
 restic: sifreli yedek. Kolay yolu: oneshot backup / oneshot restore
 
@@ -184,7 +184,7 @@ oneshot logs                     Son islemler
 oneshot logs report              Engellenen ve yasaklanan adresler
 oneshot logs scan                Son taramanin ciktisi (web, backup, update ...)
 oneshot logs shield|fail2ban     Canli koruma kayitlari
-oneshot logs export DOSYA.tar.gz kayitlari ozetiyle birlikte paketle
+oneshot logs export DOSYA.tar.gz Kayitlari ozetiyle birlikte paketle
 
 Klasor: .oneshot/monitor/logs. Kayitlarda IP adresi bulunur.
 ## fail2ban

@@ -8,20 +8,41 @@ Her komut `./.oneshot/oneshot` ile başlar, Windows'ta `.oneshot\oneshot.cmd` il
 
 | Komut | Ne yapar |
 |---|---|
-| `scan .` | Kod hatası, açıklı paket ve gizli bilgi arar |
-| `web https://example.com` | HTTPS, başlık, çerez, e-posta ve DNS ayarlarını denetler |
+| **Tarama** | |
+| `scan [klasör]` | Kod hatası, açıklı paket ve gizli bilgi arar |
+| `web https://example.com [alan-adı]` | HTTPS, başlık, çerez, e-posta ve DNS ayarlarını denetler |
 | `password` | Parola bilinen sızıntılarda var mı bakar |
-| `shield http://localhost:3000` | Uygulamanın önüne [kalkan](kalkan.md) koyar |
+| **[Kalkan](kalkan.md)** | |
+| `shield http://localhost:3000` | Uygulamanın önüne kalkan koyar |
 | `shield test` | Kalkan çalışıyor ve engelliyor mu |
-| `fail2ban on` | [Saldıran adresi yasaklar](fail2ban.md) |
-| `backup /mnt/disk/yedek .` | Şifreli yedek alır ve doğrular |
-| `restore /mnt/disk/yedek geri` | Son yedeği boş bir klasöre açar |
-| `setup` | Ayarları sorularla değiştirir |
-| `logs report` | [Kim engellendi](kayitlar.md) |
-| `update` | [Yeni sürüme geçer](guncelleme.md) |
+| `shield status` | Kapsayıcıların durumu |
+| `shield logs [satır]` | Kapsayıcı çıktısı |
+| `shield restart` | Yeni ayarla yeniden başlatır |
+| `shield stop` | Durdurur |
+| **[fail2ban](fail2ban.md)** | |
+| `fail2ban on [adres]` | Yasaklamayı açar, yazılan adresi izinli yapar |
+| `fail2ban test` | Yasak gerçekten işliyor mu |
+| `fail2ban status` | Kimler yasaklı |
+| `fail2ban unban ADRES` | Yasağı kaldırır |
+| `fail2ban off` | Bu paketin ayarını kaldırır |
+| **Yedek** | |
+| `backup [HEDEF] [klasör]` | Şifreli yedek alır ve doğrular |
+| `restore HEDEF KLASÖR` | Son yedeği boş bir klasöre açar |
+| **[Kayıtlar](kayitlar.md)** | |
+| `logs` | Son işlemler |
+| `logs report` | Engellenen ve yasaklanan adresler |
+| `logs scan` | Son taramanın çıktısı. `web`, `backup`, `restore`, `update`, `verify`, `autoupdate` da olur |
+| `logs shield` | Kalkanın son kayıtları. `fail2ban` da olur |
+| `logs export olay.tar.gz` | Kayıtları SHA-256 özetiyle paketler |
+| **Bakım** | |
+| `setup` | [Menüyü](menu.md) açar |
+| `update` | [Yeni sürüme geçer](guncelleme.md). `--check` yalnız bakar, `--yes` sormaz |
+| `autoupdate on` | Her gece günceller. `status` ve `off` da olur |
 | `verify` | Kurulu araçlar değişmiş mi bakar |
-| `tool gitleaks dir .` | Bir aracı doğrudan çalıştırır |
-| `help scan` | Kısa, örnekli yardım |
+| `tool gitleaks dir .` | Bir aracı doğrudan çalıştırır: `opengrep`, `gitleaks`, `osv-scanner`, `restic` |
+| `skills [klasör]` | [Hazır skill'leri](skiller.md) kopyalar |
+| `version` | Sürümü gösterir |
+| `help [komut]` | Kısa, örnekli yardım |
 
 > [!WARNING]
 > `web` komutunu yalnız kendi sitenizde kullanın. Yedek parolasını kaybederseniz yedek açılamaz.
@@ -35,8 +56,8 @@ Kurulumda seçtiğiniz dil kullanılır. Tek komut için: `ONESHOT_LANG=en ./.on
 | Kod | Anlamı |
 |---|---|
 | 0 | Temiz veya tamam |
-| 1 | Bulgu var |
-| 2 | Bir araç çalışmadı, sonuç eksik |
+| 1 | Bulgu veya eksik var. `update --check` için: yeni sürüm var |
+| 2 | Komut veya bir araç çalışmadı, sonuç eksik |
 
 ## Yanlış alarm
 

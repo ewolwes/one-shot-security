@@ -109,6 +109,22 @@ check "giris alanlari: ters aralik yeniden sorulur" "5-20 any 10-64" "$(sor setu
 run env TURNSTILE_SECRET='gizli;id' "$K/oneshot" version; check "gecersiz anahtar reddedilir, yazilmaz" "2 yok" "$rc $(has 'gizli;id')"
 check "ekran yazilari yalniz Ingilizce karakter" "" "$(LC_ALL=C grep -lE "[^ -~$(printf '\t')]" "$ROOT"/install.sh "$ROOT"/oneshot "$ROOT"/lib/* "$ROOT"/help/*)"
 
+# --- belgeler programla ayni mi: ayar, komut veya menu satiri eklenip belgeye yazilmazsa test duser
+# shellcheck disable=SC1090
+kit() { ( HERE="$ROOT"; export ONESHOT_LANG="$1"; for f in common log shield setup; do . "$ROOT/lib/$f.sh"; done; eval "$2" ); }
+eksik="$(for k in $(kit tr 'echo $SETTING_KEYS'); do for f in docs/tr/ayarlar.md docs/en/settings.md; do grep -qF "| \`$k\` |" "$ROOT/$f" || echo "$f:$k"; done
+  grep -q "^$k=" "$ROOT/settings.example.conf" || echo "sablon:$k"; done)"
+check "her ayar belgelerde ve sablonda" "" "$eksik"
+eksik="$(for k in scan web password shield fail2ban backup restore logs setup update autoupdate verify tool skills version help; do for f in docs/tr/kullanim.md docs/en/usage.md; do grep -qE "^\| \`${k}[ \`]" "$ROOT/$f" || echo "$f:$k"; done; done)"
+check "her komut belgelerde" "" "$eksik"
+eksik="$(for d in tr en; do for c in opengrep gitleaks osv-scanner hook shield bot-check login-guard fail2ban restic autoupdate skills logs; do
+  grep -qF "$(kit $d "component_info $c")" "$ROOT/docs/$d/menu.md" || echo "$d:$c"; done; done)"
+check "her menu satiri belgelerde" "" "$eksik"
+check "yanlis alarm isaretleri yardimda dogru yazili" "2 2" "$(cat "$ROOT"/help/*.txt | grep -c 'gitleaks:allow') $(cat "$ROOT"/help/*.txt | grep -c ' nosemgrep ')"
+cp "$ROOT/settings.example.conf" "$T/sablon.conf"
+check "sablon standart degerleri verir" "$(kit tr 'SETTINGS=/yok; settings_load; drop_component hook; for k in $SETTING_KEYS; do echo "$k=${!k}"; done')" \
+  "$(kit tr "SETTINGS='$T/sablon.conf'; settings_load; drop_component hook; for k in \$SETTING_KEYS; do echo \"\$k=\${!k}\"; done")"
+
 # --- mevcut kancalar
 git init -q "$T/kancali"; printf '#!/bin/sh\n# benim\n' > "$T/kancali/.git/hooks/pre-commit"
 run "$K/install.sh" --yes "$T/kancali"; check "mevcut kancaya dokunulmaz" "# benim" "$(tail -n 1 "$T/kancali/.git/hooks/pre-commit")"

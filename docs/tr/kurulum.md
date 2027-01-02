@@ -23,7 +23,7 @@ git clone --depth 1 --branch stable https://github.com/ewolwes/one-shot-security
 
 Ana sayfada numara yazınca parça eklenir ve ayarları sorulur. Seçili bir parçanın numarasını yazarsanız ayarını değiştirir veya parçayı çıkarırsınız. Enter kurulumu başlatır. Kurulabilecek parçalar makinenize göre listelenir: kalkan için Docker, fail2ban için Debian veya Ubuntu gerekir.
 
-Sonradan değiştirmek için: `./.oneshot/oneshot setup`
+Sonradan değiştirmek için: `./.oneshot/oneshot setup`. Menünün her satırı: [Menü](menu.md)
 
 ## Gereksinimler
 
@@ -44,7 +44,7 @@ SHIELD_BACKEND=http://localhost:3000 F2B_MAXRETRY=3 \
   ./.oneshot/install.sh --yes --with bot-check,login-guard,fail2ban,autoupdate
 ```
 
-Bütün ayar adları: `./.oneshot/oneshot help setup`
+Birçok sunucuya aynı ayarla kurmak için [ayar şablonunu](ayarlar.md#şablonla-kurulum) doldurun. Bütün ayar adları: [Ayarlar](ayarlar.md)
 
 ## Projenizde ne değişir
 

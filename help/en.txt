@@ -115,7 +115,7 @@ gitleaks: finds passwords and keys. Runs in "oneshot scan" and on every commit.
   oneshot tool gitleaks dir . --redact      Search files
   oneshot tool gitleaks git . --redact      Search git history
 
-False alarm: add the comment  Gitleaks:allow  at the end of the line.
+False alarm: add the comment  gitleaks:allow  at the end of the line.
 ## osv-scanner
 osv-scanner: finds known vulnerabilities and malicious versions in your packages.
 
@@ -127,7 +127,7 @@ opengrep: finds flawed patterns in code.
   oneshot tool opengrep scan --config .oneshot/rules .
   oneshot tool opengrep scan --config .oneshot/rules --severity ERROR src/
 
-False alarm: add the comment  Nosemgrep  at the end of the line.
+False alarm: add the comment  nosemgrep  at the end of the line.
 ## restic
 restic: encrypted backups. The easy way: oneshot backup / oneshot restore
 

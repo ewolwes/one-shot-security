@@ -23,7 +23,7 @@ git clone --depth 1 --branch stable https://github.com/ewolwes/one-shot-security
 
 On the main page, type a number to add a part and answer its questions. Type the number of a selected part to change its settings or remove it. Enter starts the installation. Only parts your machine can run are listed: the shield needs Docker, fail2ban needs Debian or Ubuntu.
 
-To change things later: `./.oneshot/oneshot setup`
+To change things later: `./.oneshot/oneshot setup`. Every line of the menu: [Menu](menu.md)
 
 ## Requirements
 
@@ -44,7 +44,7 @@ SHIELD_BACKEND=http://localhost:3000 F2B_MAXRETRY=3 \
   ./.oneshot/install.sh --yes --with bot-check,login-guard,fail2ban,autoupdate
 ```
 
-All setting names: `./.oneshot/oneshot help setup`
+To install with the same settings on many servers, fill in the [settings template](settings.md#installing-with-the-template). All setting names: [Settings](settings.md)
 
 ## What changes in your project
 

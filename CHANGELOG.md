@@ -1,5 +1,11 @@
 # Değişiklikler / Changelog
 
+## 1.2.1
+
+- Belgeler: menü, bütün ayarlar, bütün komutlar ve hazır ayar şablonu (`settings.example.conf`). / Docs: menu, all settings, all commands and a ready settings template (`settings.example.conf`).
+- Yardımda yanlış alarm işaretleri düzeltildi: `gitleaks:allow` ve `nosemgrep` küçük harfle yazılır. / Fixed the false alarm markers in the help: `gitleaks:allow` and `nosemgrep` are lower case.
+- Belgelerin programla aynı kaldığını denetleyen testler. / Tests that keep the docs in step with the program.
+
 ## 1.2.0
 
 - Bot kontrolü: giriş sayfasında veya bütün sitede, yerleşik ya da Cloudflare Turnstile ile. / Bot check on the login page or the whole site, built-in or with Cloudflare Turnstile.
@@ -8,7 +14,7 @@
 - Tarama artık geçici klasörünü siliyor ve sonunda hata satırı yazmıyor. / The scan now removes its temporary folder and no longer prints an error line at the end.
 - Kurulum komutu, yalnız testleri geçen sürümü gösteren `stable` dalını kullanıyor. / The install command uses the `stable` branch, which only points to tested releases.
 - Haftalık güncelleme aracı düzeltildi. / Fixed the weekly update tool.
-- Not: Bu sürüm Apple işlemcili (M serisi) Mac'lerde denenmedi, GitHub boş test makinesi veremedi. Intel Mac, Linux ve Windows testleri geçti. / Note: This release was not tested on Apple silicon (M series) Macs because GitHub had no free test machine. Intel Mac, Linux and Windows tests passed.
+- Not: Apple işlemcili (M serisi) Mac testi yayın anında yapılamamıştı; aynı gün sonradan yapıldı ve geçti. / Note: The Apple silicon (M series) Mac test could not run at release time; it ran later the same day and passed.
 
 ## 1.1.0
 

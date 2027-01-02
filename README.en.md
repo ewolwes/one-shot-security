@@ -2,6 +2,8 @@
 
 [Türkçe](README.md) | **English**
 
+[Quick start](#quick-start) · [Menu](docs/en/menu.md) · [Commands](docs/en/usage.md) · [Settings](docs/en/settings.md) · [Attack table](docs/en/attacks.md) · [Documentation](#documentation)
+
 A free, open source security toolkit that installs into your project with one command. It scans your code, audits your site, filters live attacks, bans attackers, makes backups and updates itself.
 
 ## Quick start
@@ -45,6 +47,8 @@ On Windows, type `.oneshot\oneshot.cmd` instead of `./.oneshot/oneshot`.
 
 ![Main page](docs/img/setup-en.png)
 
+Type a number to add, set up or remove a part. Every line explained: [Menu](docs/en/menu.md). Ready settings template: [settings.example.conf](settings.example.conf)
+
 ## Login page protection
 
 ![Login protection](docs/img/login-en.png)
@@ -77,6 +81,8 @@ Separate Docker networks, closed ports and server settings, step by step: [Secur
 | Document | Contents |
 |---|---|
 | [Installation](docs/en/install.md) | Questions, unattended install, removal |
+| [Menu](docs/en/menu.md) | Main page of the setup, keys, what each line asks |
+| [Settings](docs/en/settings.md) | All settings, standard values, ready template |
 | [Usage](docs/en/usage.md) | All commands and exit codes |
 | [Secure system guide](docs/en/secure-system.md) | Docker networks, server, OWASP Top 10: step by step |
 | [Shield](docs/en/shield.md) | WAF settings, false alarms, your own rules |
