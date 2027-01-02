@@ -73,6 +73,46 @@ run "$K/oneshot" update --yes; check "kalkani bozan surum geri alinir" "2 90.1.0
 check "geri donuste site ve koruma acik" "200 403" "$(code "$U/") $(code -G --data-urlencode "$SQLI" "$U/")"
 SHIELD_MODE=DetectionOnly run "$K/oneshot" shield restart; check "izleme modu engellemez" 200 "$(code -G --data-urlencode "$SQLI" "$U/")"
 
+# --- bot kontrolu ve giris alanlari
+sayfa() { code -H 'Accept: text/html' "$@"; }
+coz() { # kontrol sayfasindaki isi tarayici gibi cozer, gecis cerezini yazar
+  local is; is="$(curl -s -H 'Accept: text/html' "$U/login" | grep -oE '[0-9]{10}\.[0-9a-f]{64}' | head -n 1)"
+  python3 -I -c '
+import hashlib, sys
+n = 0
+while not hashlib.sha256(f"{sys.argv[1]}.{n}".encode()).hexdigest().startswith("0000"): n += 1
+print(f"{sys.argv[1]}.{n}")' "$is"
+}
+gec() { curl -s -D - -o /dev/null --data "$1" "$U/.oneshot/verify" | tr -d '\r' | sed -nE 's/^[Ss]et-[Cc]ookie: (oss_check=[^;]*).*/\1/p'; }
+export SHIELD_MODE=On SHIELD_LOGIN_RATE=600
+SHIELD_BACKEND=http://localhost:9000 run "$K/install.sh" --yes --with bot-check,login-guard; check "bot kontrolu ve giris alanlari kurulumu" 0 $rc
+run "$K/oneshot" shield test; check "shield test bot kontrolunu de dener" "0 var" "$rc $(has 'Bot kontrolu giris')"
+check "giris sayfasi kontrol ister, diger sayfalar acik" "403 200 200" "$(sayfa "$U/login") $(sayfa "$U/") $(code "$U/login.css")"
+check "cerezsiz form gecemez" 403 "$(code -d 'username=ayse&password=uzunparola' "$U/login")"
+is="$(coz)"; C="$(gec "$is")"
+check "cozulen kontrol gecis verir" "200 200" "$(sayfa -b "$C" "$U/login") $(code -b "$C" -d 'username=ayse&password=uzunparola' "$U/login")"
+check "yanlis cevap ve sahte cerez gecmez" " 403 403" "$(gec "${is%.*}.1") $(sayfa -b "${C}0" "$U/login") $(sayfa -b "oss_check=9999999999.$(printf 'a%.0s' $(seq 64))" "$U/login")"
+check "is imzasi cerez yerine gecmez" 403 "$(sayfa -b "oss_check=${is%.*}" "$U/login")"
+giris() { code -b "$C" "$@" "$U/login"; }
+check "kisa ad ve kisa parola reddedilir" "422 422" "$(giris -d 'username=ab&password=uzunparola') $(giris -d 'username=ayse&password=gzl7xq')"
+check "uzun parola ve yasak karakter reddedilir" "422 422" "$(giris -d "username=ayse&password=$(printf 'x%.0s' $(seq 129))") $(giris --data-urlencode 'username=a b' -d 'password=uzunparola')"
+check "Turkce harfli 8 karakter gecer" 200 "$(giris -d username=ayse --data-urlencode 'password=şğüöçıİŞ')"
+check "JSON giris de denetlenir" "422 200" "$(giris -H 'Content-Type: application/json' -d '{"user":{"email":"a@b.co","password":"gzl7xq"}}') $(giris -H 'Content-Type: application/json' -d '{"email":"a@b.co","password":"uzunparola"}')"
+check "gecis cerezi WAF'i atlatmaz" 403 "$(code -b "$C" -G --data-urlencode "$SQLI" "$U/")"
+check "reddedilen parola kayda gecmez" 0 "$(grep -rl gzl7xq "$K/monitor/logs" | wc -l | tr -d ' ')"
+CHECK_SCOPE=all CHECK_SKIP=/api/ run "$K/oneshot" shield restart
+check "butun sayfalar: kontrol ve muaf adres" "0 403 200" "$rc $(sayfa "$U/") $(code "$U/api/siparis")"
+run "$K/oneshot" shield test; check "butun sayfalarda shield test" 0 $rc
+
+# Cloudflare'in resmi deneme anahtarlari: biri hep gecirir, biri hep reddeder.
+export CHECK_SCOPE=login TURNSTILE_SITEKEY=1x00000000000000000000AA
+TURNSTILE_SECRET=1x0000000000000000000000000000000AA run "$K/oneshot" shield restart
+C="$(gec XXXX.DUMMY.TOKEN.XXXX)"; check "Turnstile gecirir" 200 "$(sayfa -b "$C" "$U/login")"
+TURNSTILE_SECRET=2x0000000000000000000000000000000AA run "$K/oneshot" shield restart
+check "Turnstile reddeder" "" "$(gec XXXX.DUMMY.TOKEN.XXXX)"
+unset TURNSTILE_SITEKEY SHIELD_LOGIN_RATE SHIELD_MODE CHECK_SCOPE
+run "$K/install.sh" --yes --without bot-check,login-guard; check "parca cikarilinca giris acik" "0 200" "$rc $(sayfa "$U/login")"
+
 # --- ornek guvenli kurulum (examples/secure-stack): kalkan uygulamanin Docker agina girer
 cp -R "$ROOT/examples/secure-stack" "$T/ornek"; echo "test-$RANDOM" > "$T/ornek/db_password.txt"; chmod 644 "$T/ornek/db_password.txt"
 ornek() { docker compose -f "$T/ornek/compose.yaml" "$@"; }

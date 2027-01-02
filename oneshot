@@ -10,12 +10,12 @@ done
 # help/tr.txt ve help/en.txt, "## konu" basliklariyla ayrilir.
 usage() {
   awk -v t="## ${1:-main}" '$0==t{on=1; found=1; next} /^## /{on=0} on{print} END{exit !found}' "$HERE/help/$ONESHOT_LANG.txt" ||
-    die "$(T "boyle bir konu yok" "no such topic"): $1"
+    die "$(T "Boyle bir konu yok" "No such topic"): $1"
 }
 
 cmd_verify() {
   local name sum
-  [ -s "$BIN/installed" ] || die "$(T "kurulum yok. Once" "nothing installed. First run"): $HERE/install.sh"
+  [ -s "$BIN/installed" ] || die "$(T "Kurulum yok. Once" "Nothing installed. First run"): $HERE/install.sh"
   while IFS=$'\t' read -r name _ sum; do
     if [ -f "$BIN/$name$EXE" ] && [ "$(sha256 "$BIN/$name$EXE")" = "$sum" ]; then ok "$name"
     else bad "$name: $(T "degismis" "altered")"; fi

@@ -37,6 +37,8 @@ Change them with `oneshot setup`, or write them in front of the command. They ar
 | `SHIELD_TRUSTED_PROXY` | `127.0.0.1` | Address of the HTTPS proxy in front |
 | `SHIELD_REAL_IP_HEADER` | `X-Real-IP` | Header in which the proxy writes the visitor address |
 
+Bot check and field checks for your login page: [Login protection](login-protection.md)
+
 ## Going live
 
 1. Start with `SHIELD_MODE=DetectionOnly` and watch `oneshot logs shield` for a few days.

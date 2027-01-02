@@ -1,7 +1,10 @@
 # Değişiklikler / Changelog
 
-## 1.1.1
+## 1.2.0
 
+- Bot kontrolü: giriş sayfasında veya bütün sitede, yerleşik ya da Cloudflare Turnstile ile. / Bot check on the login page or the whole site, built-in or with Cloudflare Turnstile.
+- Giriş alanları: kullanıcı adı ve parola için uzunluk ve karakter denetimi. / Login fields: length and character checks for user name and password.
+- Kurulumda tek ana sayfa: bütün parçalar ve ayarları bir arada. / One main page in setup with all parts and their settings.
 - Tarama artık geçici klasörünü siliyor ve sonunda hata satırı yazmıyor. / The scan now removes its temporary folder and no longer prints an error line at the end.
 - Kurulum komutu, yalnız testleri geçen sürümü gösteren `stable` dalını kullanıyor. / The install command uses the `stable` branch, which only points to tested releases.
 - Haftalık güncelleme aracı düzeltildi. / Fixed the weekly update tool.

@@ -12,6 +12,8 @@ SETTING_KEYS="ONESHOT_LANG ONESHOT_COMPONENTS ONESHOT_LOG_DAYS ONESHOT_SYSLOG SC
 SETTING_KEYS="$SETTING_KEYS SHIELD_BACKEND SHIELD_NETWORK SHIELD_CHANNEL SHIELD_MODE SHIELD_BIND SHIELD_PORT SHIELD_PARANOIA"
 SETTING_KEYS="$SETTING_KEYS SHIELD_LOGIN_RATE SHIELD_TRUSTED_PROXY SHIELD_REAL_IP_HEADER"
 SETTING_KEYS="$SETTING_KEYS F2B_MAXRETRY F2B_FINDTIME F2B_BANTIME F2B_ALLOW F2B_WEB"
+SETTING_KEYS="$SETTING_KEYS SHIELD_LOGIN_PATHS CHECK_SCOPE CHECK_MINUTES CHECK_SKIP TURNSTILE_SITEKEY TURNSTILE_SECRET"
+SETTING_KEYS="$SETTING_KEYS LOGIN_USER_LENGTH LOGIN_USER_CHARS LOGIN_PASS_LENGTH"
 : "${ONESHOT_LANG:=}"
 
 # Iki dilli metin: T "turkce" "english"
@@ -35,7 +37,7 @@ valid_setting() {
     SHIELD_BACKEND) [[ "$v" =~ ^https?://[][A-Za-z0-9._:-]+(/[A-Za-z0-9._/-]*)?$ ]] ;;
     SHIELD_NETWORK) [[ "$v" =~ ^[A-Za-z0-9][A-Za-z0-9_.-]*$ ]] ;;
     SCAN_LEVEL) [[ "$v" =~ ^(all|error)$ ]] ;;
-    BACKUP_TARGET) [[ "$v" != *[[:cntrl:]]* && "$v" != *://*@* ]] ;;
+    BACKUP_TARGET) [[ "$v" == *[/\\:]* && "$v" != *[[:cntrl:]]* && "$v" != *://*@* ]] ;;
     SHIELD_CHANNEL) [[ "$v" =~ ^(lts|current)$ ]] ;;
     SHIELD_MODE) [[ "$v" =~ ^(On|DetectionOnly)$ ]] ;;
     SHIELD_BIND) valid_ip "$v" ;;
@@ -44,6 +46,12 @@ valid_setting() {
     SHIELD_LOGIN_RATE) [[ "$v" =~ ^[1-9][0-9]{0,3}$ ]] ;;
     SHIELD_REAL_IP_HEADER) [[ "$v" =~ ^[A-Za-z][A-Za-z0-9-]*$ ]] ;;
     SHIELD_TRUSTED_PROXY|F2B_ALLOW) for i in ${v//,/ }; do valid_ip "$i" || return 1; done ;;
+    SHIELD_LOGIN_PATHS|CHECK_SKIP) [[ "$v" =~ ^[A-Za-z0-9/._-]+(,[A-Za-z0-9/._-]+)*$ ]] ;;
+    CHECK_SCOPE) [[ "$v" =~ ^(login|all)$ ]] ;;
+    CHECK_MINUTES) [[ "$v" =~ ^[1-9][0-9]{0,3}$ ]] ;;
+    TURNSTILE_SITEKEY|TURNSTILE_SECRET) [[ "$v" =~ ^[A-Za-z0-9_-]{20,100}$ ]] ;;
+    LOGIN_USER_LENGTH|LOGIN_PASS_LENGTH) [[ "$v" =~ ^([1-9][0-9]{0,2})-([1-9][0-9]{0,2})$ ]] && [ "${BASH_REMATCH[1]}" -le "${BASH_REMATCH[2]}" ] ;;
+    LOGIN_USER_CHARS) [[ "$v" =~ ^(ascii|any)$ ]] ;;
     F2B_MAXRETRY) [[ "$v" =~ ^[1-9][0-9]?$ ]] ;;
     F2B_FINDTIME|F2B_BANTIME) [[ "$v" =~ ^[1-9][0-9]{0,5}[smhdw]$ ]] ;;
     *) return 1 ;;
@@ -69,6 +77,9 @@ settings_load() {
   : "${SHIELD_BACKEND:=}" "${SHIELD_CHANNEL:=lts}" "${SHIELD_MODE:=On}" "${SHIELD_BIND:=127.0.0.1}" "${SHIELD_PORT:=8080}"
   : "${SHIELD_PARANOIA:=1}" "${SHIELD_LOGIN_RATE:=10}" "${SHIELD_TRUSTED_PROXY:=127.0.0.1}" "${SHIELD_REAL_IP_HEADER:=X-Real-IP}"
   : "${F2B_MAXRETRY:=5}" "${F2B_FINDTIME:=10m}" "${F2B_BANTIME:=10m}" "${F2B_ALLOW:=}" "${F2B_WEB:=no}"
+  : "${SHIELD_LOGIN_PATHS:=login,signin,sign-in,logon,signup,register,giris}"
+  : "${CHECK_SCOPE:=login}" "${CHECK_MINUTES:=60}" "${CHECK_SKIP:=}" "${TURNSTILE_SITEKEY:=}" "${TURNSTILE_SECRET:=}"
+  : "${LOGIN_USER_LENGTH:=3-64}" "${LOGIN_USER_CHARS:=ascii}" "${LOGIN_PASS_LENGTH:=8-128}"
   # Kurulumdan once bilesen listesi yoktur: dort arac secili sayilir.
   : "${ONESHOT_COMPONENTS:=${TOOLS// /,}}"
   settings_check
@@ -77,7 +88,7 @@ settings_load() {
 settings_check() {
   local k
   for k in $SETTING_KEYS; do
-    [ -z "${!k}" ] || valid_setting "$k" "${!k}" || die "$(T "gecersiz ayar" "invalid setting"): $k=${!k}"
+    [ -z "${!k}" ] || valid_setting "$k" "${!k}" || die "$(T "Gecersiz ayar" "Invalid setting"): $k$(case "$k" in *SECRET) ;; *) echo "=${!k}" ;; esac)"
   done
 }
 
@@ -117,5 +128,5 @@ as_root() {
 }
 
 fail2ban_possible() {
-  command -v apt-get >/dev/null 2>&1 && [ -d /run/systemd/system ]
+  command -v apt-get >/dev/null 2>&1 && [ -d /run/systemd/system ] && { [ "$(id -u)" = 0 ] || command -v sudo >/dev/null 2>&1; }
 }

@@ -37,6 +37,8 @@ Ağ adları: `docker network ls`. Uygulama Linux'ta doğrudan çalışıyorsa ve
 | `SHIELD_TRUSTED_PROXY` | `127.0.0.1` | Öndeki HTTPS vekilinin adresi |
 | `SHIELD_REAL_IP_HEADER` | `X-Real-IP` | Vekilin ziyaretçi adresini yazdığı başlık |
 
+Giriş sayfası için bot kontrolü ve alan denetimi: [Giriş koruması](giris-koruma.md)
+
 ## Canlıya alma
 
 1. `SHIELD_MODE=DetectionOnly` ile başlayın, birkaç gün `oneshot logs shield` çıktısını izleyin.

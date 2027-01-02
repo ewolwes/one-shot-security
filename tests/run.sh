@@ -76,9 +76,16 @@ args="$(sed -n 's#.*run: ./.oneshot/install.sh ##p' "$ROOT/docs/project-ci.yml")
 run "$T/ci/.oneshot/install.sh" $args; check "ornek CI kurulumu" 0 $rc
 run "$T/ci/.oneshot/oneshot" scan "$T/ci"; check "ornek CI taramasi" "0 var" "$rc $(has 'Kod hatalari')"
 
-# --- sorular: dil, parca sec (opengrep geri), tarama, yedek, kayit, onay
-printf '2\n1\n\nn\n2\n%s\nn\n30\n1\ny\n' "$T/yedek" > "$T/yanit"
-run env -u ONESHOT_LANG "$K/install.sh" --setup < "$T/yanit"; check "sorularla kurulum" 0 $rc
+# --- ana sayfa: dil, parca ekle, ayar degistir, kur
+run env -u ONESHOT_LANG "$K/install.sh" --setup <<< $'2\nq'; check "ana sayfadan vazgecme" "0 var" "$rc $(has 'nothing was changed')"
+mkdir "$T/docker"; printf '#!/bin/sh\nexit 0\n' > "$T/docker/docker"; chmod 755 "$T/docker/docker"
+PATH="$T/docker:$PATH" run env -u ONESHOT_LANG "$K/install.sh" --setup <<< $'1\nq'
+check "Docker varsa kalkan parcalari listede" "var var var" "$(has 'Kalkan (WAF)') $(has 'Bot Kontrolu') $(has 'Giris Alanlari')"
+run env BACKUP_TARGET=8 "$K/oneshot" version; check "yedek hedefi klasor veya adres olmali" 2 $rc
+run env -u ONESHOT_LANG "$K/install.sh" --setup <<< $'2\nq'
+no() { sed -nE "s/^ +\[.\] +([0-9]+)  $1 .*/\1/p" "$T/out" | head -n 1; } # parcanin ana sayfadaki numarasi
+printf '2\n%s\n2\n%s\n1\n%s\n%s\n30\n1\n\n' "$(no Opengrep)" "$(no Restic)" "$T/yedek" "$(no Logs)" > "$T/yanit"
+run env -u ONESHOT_LANG "$K/install.sh" --setup < "$T/yanit"; check "ana sayfadan kurulum" 0 $rc
 for a in ONESHOT_LANG=en ONESHOT_LOG_DAYS=30 SCAN_LEVEL=error "BACKUP_TARGET=$T/yedek"; do
   check "yanit kaydedildi: ${a%%=*}" 1 "$(grep -cxF "$a" "$K/settings.conf")"; done
 run env -u ONESHOT_LANG "$K/oneshot" verify; check "secilen arac geldi" "0 var" "$rc $(has opengrep)"
@@ -94,6 +101,13 @@ check "fail2ban: 5 yerine 3 deneme" "3 10m 1h 198.51.100.7 yes" "$(sor setup_fai
 check "gecersiz yanit yeniden sorulur" 4 "$(sor setup_fail2ban 'h\nuc\n0\n4\n\n\n\n\n' '$F2B_MAXRETRY')"
 check "kalkan: Enter standart ayari birakir" "http://host.docker.internal:9 On 10 lts 1" "$(sor setup_shield '\nhttp://localhost:9\n\n' '$SHIELD_BACKEND $SHIELD_MODE $SHIELD_LOGIN_RATE $SHIELD_CHANNEL $SHIELD_PARANOIA')"
 check "kalkan: hepsi degistirilebilir" "http://app:3000 web DetectionOnly 18099 5 current 2 10.0.0.1" "$(sor setup_shield '2\nweb\nhttp://app:3000\nh\n2\n18099\n5\n2\n2\n10.0.0.1\n' '$SHIELD_BACKEND $SHIELD_NETWORK $SHIELD_MODE $SHIELD_PORT $SHIELD_LOGIN_RATE $SHIELD_CHANNEL $SHIELD_PARANOIA $SHIELD_TRUSTED_PROXY')"
+
+check "bot kontrolu: Enter yerlesik kontrolu secer" "login 60 |" "$(sor setup_bot-check '\n\n' '$CHECK_SCOPE $CHECK_MINUTES $TURNSTILE_SITEKEY|$TURNSTILE_SECRET')"
+check "bot kontrolu: Turnstile ve butun sayfalar" "1x00000000000000000000AA 1x0000000000000000000000000000000AA all uye-ol 30 /api/" "$(sor setup_bot-check '2\n1x00000000000000000000AA\n1x0000000000000000000000000000000AA\nh\n2\nuye-ol\n30\n/api/\n' '$TURNSTILE_SITEKEY $TURNSTILE_SECRET $CHECK_SCOPE $SHIELD_LOGIN_PATHS $CHECK_MINUTES $CHECK_SKIP')"
+check "eksik anahtar yerlesik kontrole doner" "|" "$(sor setup_bot-check '2\n1x00000000000000000000AA\n\n\n' '$TURNSTILE_SITEKEY|$TURNSTILE_SECRET')"
+check "giris alanlari: ters aralik yeniden sorulur" "5-20 any 10-64" "$(sor setup_login-guard 'h\n20-5\n5-20\n2\n10-64\n\n' '$LOGIN_USER_LENGTH $LOGIN_USER_CHARS $LOGIN_PASS_LENGTH')"
+run env TURNSTILE_SECRET='gizli;id' "$K/oneshot" version; check "gecersiz anahtar reddedilir, yazilmaz" "2 yok" "$rc $(has 'gizli;id')"
+check "ekran yazilari yalniz Ingilizce karakter" "" "$(LC_ALL=C grep -lE "[^ -~$(printf '\t')]" "$ROOT"/install.sh "$ROOT"/oneshot "$ROOT"/lib/* "$ROOT"/help/*)"
 
 # --- mevcut kancalar
 git init -q "$T/kancali"; printf '#!/bin/sh\n# benim\n' > "$T/kancali/.git/hooks/pre-commit"
@@ -118,7 +132,7 @@ run "$K/oneshot" web https://github.com; check "site denetimi" "var var" "$(has 
 # --- yardim, skill, dogrudan arac
 for l in tr en; do for k in $(sed -n 's/^## //p' "$ROOT/help/tr.txt"); do
   ONESHOT_LANG=$l "$K/oneshot" help "$k" >/dev/null 2>&1 || check "yardim $l/$k" 0 1; done; done
-for k in scan web password shield fail2ban backup restore setup logs update autoupdate verify tool skills opengrep gitleaks osv-scanner restic; do
+for k in scan web password shield login fail2ban backup restore setup logs update autoupdate verify tool skills opengrep gitleaks osv-scanner restic; do
   grep -qx "## $k" "$ROOT/help/tr.txt" || check "yardim konusu $k" var yok; done
 run "$K/oneshot" help yok; check "bilinmeyen konu" 2 $rc
 run "$K/oneshot" tool gitleaks version; check "arac dogrudan calisir" 0 $rc

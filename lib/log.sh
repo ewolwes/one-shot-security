@@ -82,9 +82,9 @@ cmd_logs() {
       ;;
     export)
       f="${2:-}"; [ -n "$f" ] || die "$(T kullanim usage): oneshot logs export FILE.tar.gz"
-      [ ! -e "$f" ] || die "$(T "dosya zaten var" "file already exists"): $f"
+      [ ! -e "$f" ] || die "$(T "Dosya zaten var" "File already exists"): $f"
       if has_component fail2ban; then f2b_log > "$LOGS/fail2ban/export.log"; fi
-      tar -czf "$f" -C "$HERE/monitor" logs || die "$(T "paketlenemedi" "could not pack")"
+      tar -czf "$f" -C "$HERE/monitor" logs || die "$(T "Paketlenemedi" "Could not pack")"
       printf '%s  %s\n' "$(sha256 "$f")" "$(basename "$f")" > "$f.sha256"
       say "$f"; say "$f.sha256"
       ;;
@@ -92,7 +92,7 @@ cmd_logs() {
     shield) shield_log error.log | tail -n "${2:-20}"; shield_log access.json | tail -n "${2:-20}" ;;
     scan|web|backup|restore|update|verify|autoupdate)
       f="$(find "$LOGS/$what" -type f -name '*.log' 2>/dev/null | sort | tail -n 1)"
-      [ -n "$f" ] || die "$(T "kayit yok" "no log yet"): $what"
+      [ -n "$f" ] || die "$(T "Kayit yok" "No log yet"): $what"
       say "$f"; cat "$f" ;;
     *) usage logs; exit 2 ;;
   esac

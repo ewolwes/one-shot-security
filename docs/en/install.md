@@ -15,11 +15,13 @@ git clone --depth 1 --branch stable https://github.com/ewolwes/one-shot-security
 |---|---|---|
 | opengrep | Which code flaws to show | all |
 | restic | Where backups go | empty |
-| shield | Address of your app, block or watch, port, login attempts per minute, rule channel, strictness, proxy | block, 8080, 10, lts, 1 |
+| Shield (WAF) | Address of your app, block or watch, port, login attempts per minute, rule channel, strictness, proxy | block, 8080, 10, lts, 1 |
+| Bot Check | Built-in or Cloudflare Turnstile, which pages, how many minutes | built-in, login, 60 |
+| Login Fields | User name and password length, allowed characters | 3-64, 8-128 |
 | fail2ban | How many failed attempts, within what time, how long a ban, addresses that are never banned | 5, 10m, 10m |
 | Logs | How many days to keep, send to the system log or not | 90, no |
 
-Each section shows the standard settings first. If they suit you, press Enter. Only parts your machine can run are listed: the shield needs Docker, fail2ban needs Debian or Ubuntu.
+On the main page, type a number to add a part and answer its questions. Type the number of a selected part to change its settings or remove it. Enter starts the installation. Only parts your machine can run are listed: the shield needs Docker, fail2ban needs Debian or Ubuntu.
 
 To change things later: `./.oneshot/oneshot setup`
 
@@ -39,7 +41,7 @@ You need about 300 MB of free space.
 ./.oneshot/install.sh --yes
 ./.oneshot/install.sh --yes --without restic
 SHIELD_BACKEND=http://localhost:3000 F2B_MAXRETRY=3 \
-  ./.oneshot/install.sh --yes --with shield,fail2ban,autoupdate
+  ./.oneshot/install.sh --yes --with bot-check,login-guard,fail2ban,autoupdate
 ```
 
 All setting names: `./.oneshot/oneshot help setup`

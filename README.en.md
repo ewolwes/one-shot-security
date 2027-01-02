@@ -41,6 +41,14 @@ Setup asks for your language, lets you choose the parts and asks only the settin
 
 On Windows, type `.oneshot\oneshot.cmd` instead of `./.oneshot/oneshot`.
 
+## Main page of the setup
+
+![Main page](docs/img/setup-en.png)
+
+## Login page protection
+
+![Login protection](docs/img/login-en.png)
+
 ## What covers which attack
 
 ![25 attacks](docs/img/map-en.png)
@@ -72,6 +80,7 @@ Separate Docker networks, closed ports and server settings, step by step: [Secur
 | [Usage](docs/en/usage.md) | All commands and exit codes |
 | [Secure system guide](docs/en/secure-system.md) | Docker networks, server, OWASP Top 10: step by step |
 | [Shield](docs/en/shield.md) | WAF settings, false alarms, your own rules |
+| [Login protection](docs/en/login-protection.md) | Bot check, Cloudflare Turnstile, user name and password checks |
 | [fail2ban](docs/en/fail2ban.md) | Ban settings, what to do if locked out |
 | [Logs](docs/en/logs.md) | Logging procedure for each tool, incident steps |
 | [Updates](docs/en/updates.md) | Tools, WAF rules, when a new attack appears |

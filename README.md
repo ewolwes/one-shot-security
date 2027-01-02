@@ -41,6 +41,14 @@ Kurulum dilinizi sorar, neyi kuracağınızı seçtirir ve yalnız gerekli ayarl
 
 Windows'ta `./.oneshot/oneshot` yerine `.oneshot\oneshot.cmd` yazın.
 
+## Kurulum ana sayfası
+
+![Ana sayfa](docs/img/setup-tr.png)
+
+## Giriş sayfası koruması
+
+![Giriş koruması](docs/img/login-tr.png)
+
 ## Hangi saldırıya karşı ne var
 
 ![25 saldırı](docs/img/map-tr.png)
@@ -72,6 +80,7 @@ Ayrı Docker ağları, kapalı portlar ve sunucu ayarları için adım adım anl
 | [Kullanım](docs/tr/kullanim.md) | Bütün komutlar ve çıkış kodları |
 | [Güvenli sistem rehberi](docs/tr/guvenli-sistem.md) | Docker ağları, sunucu, OWASP Top 10: adım adım |
 | [Kalkan](docs/tr/kalkan.md) | WAF ayarları, yanlış alarm, kendi kurallarınız |
+| [Giriş koruması](docs/tr/giris-koruma.md) | Bot kontrolü, Cloudflare Turnstile, kullanıcı adı ve parola denetimi |
 | [fail2ban](docs/tr/fail2ban.md) | Yasak ayarları, dışarıda kalırsanız |
 | [Kayıtlar](docs/tr/kayitlar.md) | Her araç için kayıt yöntemi, olay anında yapılacaklar |
 | [Güncelleme](docs/tr/guncelleme.md) | Araçlar, WAF kuralları, yeni saldırı çıkınca |

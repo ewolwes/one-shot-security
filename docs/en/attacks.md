@@ -29,9 +29,9 @@ The scan finds problems, you fix them. Rows with `shield` apply while the [shiel
 | Ransomware | `backup` makes encrypted, verified backups, checklist | Does not prevent infection, allows recovery |
 | Trojan | `scan` finds known malicious packages, checklist | Does not know brand new malware |
 | Keylogger | Checklist | Needs antivirus and two-step login |
-| Brute Force | `shield` limits web logins, `fail2ban` bans SSH guessers, `scan` looks for weak password hashing | The app also needs account lockout |
-| Credential Stuffing | `password` finds leaked passwords, `shield` limits | Attacks from many addresses need two-step login |
-| Password Spraying | `shield` limits | Same |
+| Brute Force | `shield` limits web logins, `fail2ban` bans SSH guessers, `scan` looks for weak password hashing, the bot check filters bots | The app also needs account lockout |
+| Credential Stuffing | `password` finds leaked passwords, `shield` limits, the bot check filters bots | Attacks from many addresses need two-step login |
+| Password Spraying | `shield` limits, the bot check filters bots | Same |
 | Vulnerability Scanning | `shield` blocks probing requests, `fail2ban` bans repeat offenders | A bot with a new address tries again, fix the flaw |
 
 For attacks no program can stop: [Checklist](checklist.md)

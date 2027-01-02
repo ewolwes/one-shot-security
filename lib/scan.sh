@@ -14,7 +14,7 @@ scan_code() {
 
 cmd_scan() {
   local dir="${1:-.}" part rc found=0 broken=0 parts="" title summary=""
-  [ -d "$dir" ] || die "$(T "klasor yok" "no such folder"): $dir"
+  [ -d "$dir" ] || die "$(T "Klasor yok" "No such folder"): $dir"
   cd "$dir" || exit 2
   if has_component gitleaks; then
     tool gitleaks >/dev/null || exit 2
@@ -23,7 +23,7 @@ cmd_scan() {
   fi
   if has_component osv-scanner; then tool osv-scanner >/dev/null || exit 2; parts="$parts packages"; fi
   if has_component opengrep; then tool opengrep >/dev/null || exit 2; parts="$parts code"; fi
-  [ -n "$parts" ] || die "$(T "tarama araci secilmemis" "no scanner selected"): oneshot setup"
+  [ -n "$parts" ] || die "$(T "Tarama araci secilmemis" "No scanner selected"): oneshot setup"
 
   # Cikis tuzagi islev bittikten sonra calisir; degisken bu yuzden yerel degil.
   SCAN_TMP="$(mktemp -d)"; trap 'rm -rf "$SCAN_TMP"' EXIT
@@ -52,7 +52,7 @@ cmd_scan() {
     summary="$summary$(printf '  %-10s %s' "[$rc]" "$title")"$'\n'
   done
   say ""; T OZET SUMMARY; printf '%s' "$summary"
-  [ "$broken" = 0 ] || die "$(T "tarama tam degil, bir arac calismadi" "the scan is incomplete, a tool failed")"
+  [ "$broken" = 0 ] || die "$(T "Tarama tam degil, bir arac calismadi" "The scan is incomplete, a tool failed")"
   return "$found"
 }
 
@@ -80,16 +80,16 @@ dns_check() { # ad tur aranan tamam eksik [ek]
 
 cmd_web() {
   local url="${1:-}" domain="${2:-}" host h code c name a
-  case "$url" in https://*) ;; *) die "$(T "adres https:// ile baslamali" "the address must start with https://")" ;; esac
+  case "$url" in https://*) ;; *) die "$(T "Adres https:// ile baslamali" "The address must start with https://")" ;; esac
   host="${url#https://}"; host="${host%%/*}"; host="${host%%:*}"
   domain="${domain:-${host#www.}}"
   for c in "$host" "$domain"; do
-    case "$c" in ''|*[!A-Za-z0-9.-]*) die "$(T "gecersiz adres" "invalid address")" ;; esac
+    case "$c" in ''|*[!A-Za-z0-9.-]*) die "$(T "Gecersiz adres" "Invalid address")" ;; esac
   done
 
   say "== $url"
   h="$(curl -sS --proto '=https' --max-time 20 -o /dev/null -D - "$url" | tr -d '\r')"
-  [ -n "$h" ] || die "$(T "siteye guvenli baglanti kurulamadi" "no secure connection to the site")"
+  [ -n "$h" ] || die "$(T "Siteye guvenli baglanti kurulamadi" "No secure connection to the site")"
   ok "$(T "TLS sertifikasi gecerli" "TLS certificate is valid")"
   has() { grep -qi "^$1:" <<< "$h"; }
   header() { if has "$1"; then ok "$1"; else bad "$1 ($2)"; fi; }
@@ -108,7 +108,7 @@ cmd_web() {
   code="$(curl -s --max-time 15 -o /dev/null -w '%{http_code} %{redirect_url}' "http://$host/")"
   case "$code" in
     30?\ https://*|000*) ok "http -> https" ;;
-    *) bad "$(T "http, https'e yonlenmiyor" "http does not redirect to https")" ;;
+    *) bad "$(T "Http, https'e yonlenmiyor" "Http does not redirect to https")" ;;
   esac
 
   say "== DNS: $domain"
@@ -123,12 +123,12 @@ cmd_web() {
 cmd_password() {
   local p sum list n
   if [ -t 0 ]; then printf '%s: ' "$(T "Parola (gorunmez)" "Password (hidden)")" >&2; IFS= read -rs p; echo >&2; else IFS= read -r p || true; fi
-  [ -n "$p" ] || die "$(T "parola bos" "empty password")"
+  [ -n "$p" ] || die "$(T "Parola bos" "Empty password")"
   sum="$(printf '%s' "$p" | if command -v sha1sum >/dev/null 2>&1; then sha1sum; else shasum -a 1; fi)"; p=""
   sum="$(printf '%s' "${sum%% *}" | tr 'a-f' 'A-F')"
   # Yalnizca ozetin ilk 5 karakteri gider (k-anonimlik).
   list="$(curl -fsS --max-time 20 -H 'Add-Padding: true' "https://api.pwnedpasswords.com/range/${sum:0:5}")" ||
-    die "$(T "servise ulasilamadi" "service not reachable")"
+    die "$(T "Servise ulasilamadi" "Service not reachable")"
   n="$(tr -d '\r' <<< "$list" | awk -F: -v s="${sum:5}" '$1==s{print $2}')"
   if [ "${n:-0}" != 0 ]; then say "$(T "SIZMIS: bu parolayi kullanmayin" "LEAKED: do not use this password") ($n)"; return 1; fi
   T "Bilinen sizintilarda yok." "Not found in known leaks."

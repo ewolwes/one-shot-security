@@ -14,13 +14,13 @@ usage() {
   T "Kullanim: ./install.sh [secenek] [proje-klasoru]
   (seceneksiz)        sorularla kurulum
   --yes               soru sormadan standart ayarlarla kur
-  --with a,b          parca ekle: shield, fail2ban, autoupdate, skills
+  --with a,b          parca ekle: shield, bot-check, login-guard, fail2ban, autoupdate, skills
   --without a,b       parca cikar: opengrep, gitleaks, osv-scanner, restic, hook
   --uninstall         kurulan her seyi kaldir
 Butun ayarlar: oneshot help setup" "Usage: ./install.sh [option] [project-folder]
   (no option)         guided setup
   --yes               install with standard settings, no questions
-  --with a,b          add parts: shield, fail2ban, autoupdate, skills
+  --with a,b          add parts: shield, bot-check, login-guard, fail2ban, autoupdate, skills
   --without a,b       leave parts out: opengrep, gitleaks, osv-scanner, restic, hook
   --uninstall         remove everything that was installed
 All settings: oneshot help setup"
@@ -45,7 +45,7 @@ FIRST=0; [ -f "$SETTINGS" ] || FIRST=1
 settings_load
 if [ -z "$PROJECT" ] && [ "$(basename "$HERE")" = .oneshot ]; then PROJECT="$(dirname "$HERE")"; fi
 if [ -n "$PROJECT" ]; then
-  [ -d "$PROJECT" ] || die "$(T "klasor yok" "no such folder"): $PROJECT"
+  [ -d "$PROJECT" ] || die "$(T "Klasor yok" "No such folder"): $PROJECT"
   PROJECT="$(cd "$PROJECT" && pwd)"
 fi
 
@@ -106,26 +106,30 @@ case "$PLAT:$(uname -m)" in
 esac
 
 # --- secim
-CHOICES="$TOOLS"
+CHOICES="opengrep gitleaks osv-scanner"
 if in_git; then CHOICES="$CHOICES hook"; fi
-if docker compose version >/dev/null 2>&1; then CHOICES="$CHOICES shield"; fi
+if docker compose version >/dev/null 2>&1; then CHOICES="$CHOICES shield bot-check login-guard"; fi
 if fail2ban_possible; then CHOICES="$CHOICES fail2ban"; fi
+CHOICES="$CHOICES restic"
 if [ -n "$EXE" ] || command -v crontab >/dev/null 2>&1; then CHOICES="$CHOICES autoupdate"; fi
 if [ -n "$PROJECT" ]; then CHOICES="$CHOICES skills"; fi
 if [ "$FIRST" = 1 ] && in_git; then add_component hook; fi
 
 OLD="$ONESHOT_COMPONENTS"
 for c in ${WITH//,/ }; do
-  case " $CHOICES " in *" $c "*) add_component "$c" ;; *) die "$(T "bu makinede kurulamaz" "not available on this machine"): $c" ;; esac
+  case " $CHOICES " in *" $c "*) add_component "$c" ;; *) die "$(T "Bu makinede kurulamaz" "Not available on this machine"): $c" ;; esac
 done
 for c in ${WITHOUT//,/ }; do drop_component "$c"; done
+# Bot kontrolu ve giris alanlari kalkanin icinde calisir.
+if [[ ",$WITH," == *,bot-check,* || ",$WITH," == *,login-guard,* ]]; then add_component shield; fi
 if [ "$ASK" = yes ] || { [ "$ASK" = auto ] && [ -t 0 ]; }; then
   # shellcheck disable=SC2086
   wizard $CHOICES
 elif has_component shield && [[ ",$WITH," == *,fail2ban,* ]]; then F2B_WEB=yes
 fi
-if has_component shield && [ -z "$SHIELD_BACKEND" ]; then die "$(T "kalkan icin uygulama adresi gerekli" "the shield needs the address of your app"): SHIELD_BACKEND=http://localhost:3000"; fi
+if has_component shield && [ -z "$SHIELD_BACKEND" ]; then die "$(T "Kalkan icin uygulama adresi gerekli" "The shield needs the address of your app"): SHIELD_BACKEND=http://localhost:3000"; fi
 if has_component shield; then SHIELD_BACKEND="$(shield_backend "$SHIELD_BACKEND")"; fi
+if ! has_component shield; then drop_component bot-check; drop_component login-guard; fi
 if has_component hook && ! has_component gitleaks; then drop_component hook; fi
 
 # --- araclar
@@ -145,7 +149,7 @@ install_tools() {
   while IFS=$'\t' read -r tool ver plat url sum; do
     sum="${sum%$'\r'}"
     if [ "$plat" != "$PLAT" ] || ! has_component "$tool"; then continue; fi
-    step "$tool $ver"
+    step "$(component_name "$tool") ${ver#v}"
     # Ayni surum saglamsa yeniden indirilmez.
     old="$(awk -F'\t' -v t="$tool" -v s="$sum" '$1==t && $2==s{print $3}' "$BIN/installed" 2>/dev/null || true)"
     if [ -n "$old" ] && [ -f "$BIN/$tool$EXE" ] && [ "$(sha256 "$BIN/$tool$EXE")" = "$old" ]; then
@@ -154,7 +158,7 @@ install_tools() {
     fi
     f="$TMP/${url##*/}"
     curl --proto '=https' --proto-redir '=https' --tlsv1.2 -fsSL --retry 3 --connect-timeout 20 -o "$f" "$url" ||
-      die "$(T "indirilemedi" "download failed"): $url"
+      die "$(T "Indirilemedi" "Download failed"): $url"
     [ "$(sha256 "$f")" = "$sum" ] || die "$(T "SHA-256 tutmadi, hicbir sey kurulmadi" "SHA-256 mismatch, nothing was installed"): $url"
     d="$TMP/x-$tool"; mkdir "$d"
     case "$f" in
@@ -185,7 +189,7 @@ install_tools() {
 part() { # bilesen acma-komutu kapatma-komutu
   local c="$1" on="$2" off="$3"
   if has_component "$c"; then
-    step "$c"
+    step "$(component_name "$c")"
     # shellcheck disable=SC2086
     bash "$HERE/oneshot" $on || { FAILED=1; say "$c: $(T "kurulamadi" "could not be set up")"; }
   elif [[ ",$OLD," == *",$c,"* ]]; then
@@ -203,25 +207,25 @@ install_all() {
     mkdir -p "$(dirname "$ex")"
     grep -qxF '.oneshot/' "$ex" 2>/dev/null || printf '.oneshot/\n' >> "$ex"
   fi
-  if has_component hook; then step hook; hook_install; else hook_remove; fi
+  if has_component hook; then step "$(component_name hook)"; hook_install; else hook_remove; fi
   settings_save
   part shield "shield restart" "shield stop"
   part fail2ban "fail2ban on" "fail2ban off"
   part autoupdate "autoupdate on" "autoupdate off"
-  if has_component skills; then step skills; bash "$HERE/oneshot" skills "$PROJECT/.agents/skills" || FAILED=1; fi
+  if has_component skills; then step "$(component_name skills)"; bash "$HERE/oneshot" skills "$PROJECT/.agents/skills" || FAILED=1; fi
   return "$FAILED"
 }
 
 [ "$ACTION" = install ] || { install_tools; exit 0; }
 for c in curl tar $(if [ -z "$EXE" ] && has_component restic; then echo bzip2; fi); do
-  command -v "$c" >/dev/null 2>&1 || die "$(T "gerekli program yok" "required program is missing"): $c"
+  command -v "$c" >/dev/null 2>&1 || die "$(T "Gerekli program yok" "Required program is missing"): $c"
 done
-STEPS="$(printf '%s' "$ONESHOT_COMPONENTS" | tr ',' '\n' | grep -c .)"
+STEPS="$(printf '%s' "$ONESHOT_COMPONENTS" | tr ',' '\n' | grep -cvE '^(bot-check|login-guard)?$')"
 START="$(date +%s)"
 LOGFILE="$LOGS/install/$(date -u +%Y-%m-%dT%H%M%SZ)-$$.log"
 mkdir -p "$LOGS/install"
 if has_component fail2ban && [ "$(id -u)" != 0 ]; then
-  T "fail2ban icin yonetici parolasi istenebilir." "You may be asked for the admin password for fail2ban."
+  T "Fail2ban icin yonetici parolasi istenebilir." "You may be asked for the admin password for fail2ban."
   sudo -v || die sudo
   export ONESHOT_QUIET_SUDO=1
 fi

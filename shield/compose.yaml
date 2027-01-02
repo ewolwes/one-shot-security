@@ -5,6 +5,8 @@ services:
     image: ${SHIELD_IMAGE:?oneshot shield}
     restart: unless-stopped
     depends_on: [logrotate]
+    # js modulu imajda hazir gelir; bot kontrolu onunla calisir.
+    command: ["nginx", "-g", "load_module modules/ngx_http_js_module.so; daemon off;"]
     environment:
       BACKEND: ${BACKEND:?oneshot shield}
       MODSEC_RULE_ENGINE: ${SHIELD_MODE}
@@ -13,6 +15,7 @@ services:
       # Yalnizca onunuzdeki guvenilir vekilin adresi; baskasinin basligina guvenilmez.
       SET_REAL_IP_FROM: ${SHIELD_TRUSTED_PROXY}
       REAL_IP_HEADER: ${SHIELD_REAL_IP_HEADER}
+      RESOLVER_CONFIG: valid=30s ipv6=off
       SHIELD_LOGIN_RATE: ${SHIELD_LOGIN_RATE}
       # Loglar monitor/logs/shield altinda. Erisim kaydi limits.conf'ta tanimli.
       ACCESSLOG: /dev/null
@@ -27,6 +30,12 @@ services:
     volumes:
       - ../monitor/logs/shield:/var/log/oneshot
       - ./limits.conf:/etc/nginx/templates/conf.d/one-shot-limits.conf.template:ro
+      # Ayarlardan uretilen dosyalar (lib/shield.sh) ve bot kontrolu.
+      - ./run/site.conf:/etc/nginx/conf.d/one-shot-site.conf:ro
+      - ./run/login-rules.conf:/etc/modsecurity.d/owasp-crs/rules/REQUEST-950-ONESHOT-LOGIN.conf:ro
+      - ./run/config.js:/etc/nginx/oneshot/config.js:ro
+      - ./check/check.js:/etc/nginx/oneshot/check.js:ro
+      - ./check/server.conf:/etc/nginx/templates/includes/location_common.conf.template:ro
       # Kullanicinin kendi ayarlari. Adi once geldigi icin limits.conf'tan once okunur.
       - ./custom/nginx.conf:/etc/nginx/templates/conf.d/one-shot-custom.conf.template:ro
       - ./custom/rules-before.conf:/etc/modsecurity.d/owasp-crs/rules/REQUEST-900-EXCLUSION-RULES-BEFORE-CRS.conf:ro

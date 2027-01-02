@@ -3,4 +3,5 @@ bin/
 settings.conf
 settings.conf.new
 shield/custom/
+shield/run/
 monitor/logs/

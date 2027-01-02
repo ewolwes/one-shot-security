@@ -18,16 +18,16 @@ Yalnizca okur, siteye saldirmaz. Yalniz kendi sitenizde kullanin.
 
 Cikis kodu: 0 tamam, 1 eksik var, 2 siteye ulasilamadi
 ## shield
-oneshot shield http://adres:port    baslat (ayarlar kaydedilir)
-oneshot shield test                 calisiyor ve engelliyor mu
+oneshot shield http://adres:port    Baslat (ayarlar kaydedilir)
+oneshot shield test                 Calisiyor ve engelliyor mu
 oneshot shield status | logs | restart | stop
 
 Ayarlar (komutun basina yazilir, sonra hatirlanir):
   SHIELD_CHANNEL=lts|current           lts: az degisir; current: yeni kurallar
   SHIELD_MODE=On|DetectionOnly        DetectionOnly yalniz kaydeder
   SHIELD_PORT=8080  SHIELD_BIND=127.0.0.1  SHIELD_PARANOIA=1
-  SHIELD_LOGIN_RATE=10                dakikada giris denemesi
-  SHIELD_NETWORK=ag                   uygulamanin Docker agina gir
+  SHIELD_LOGIN_RATE=10                Dakikada giris denemesi
+  SHIELD_NETWORK=ag                   Uygulamanin Docker agina gir
   SHIELD_TRUSTED_PROXY=adres  SHIELD_REAL_IP_HEADER=X-Real-IP
 
   SHIELD_MODE=DetectionOnly oneshot shield http://localhost:3000
@@ -38,6 +38,23 @@ Kendi kurallariniz: shield/custom/ (guncelleme dokunmaz)
 Uygulama Docker'daysa (en guvenlisi):
   SHIELD_NETWORK=proje_default oneshot shield http://app:3000
 Linux'ta uygulama 127.0.0.1 dinliyorsa kalkan ulasamaz; 172.17.0.1 dinletin.
+## login
+Giris korumasi kalkanin icinde calisir: Bot Kontrolu ve Giris Alanlari.
+Acmak icin: oneshot setup, ya da
+  ./install.sh --yes --with bot-check,login-guard
+
+Bot Kontrolu
+  CHECK_SCOPE=login|all               all: butun sayfalar
+  CHECK_MINUTES=60                    Gecen ziyaretci kac dakika sorulmaz
+  CHECK_SKIP=/api/,/webhook           Hic kontrol edilmeyen adresler
+  TURNSTILE_SITEKEY  TURNSTILE_SECRET Cloudflare anahtarlari (bos: yerlesik)
+
+Giris Alanlari
+  LOGIN_USER_LENGTH=3-64  LOGIN_PASS_LENGTH=8-128
+  LOGIN_USER_CHARS=ascii|any          ascii: harf, rakam ve . _ @ + -
+
+SHIELD_LOGIN_PATHS=login,signin,...   Giris sayfasinin adresinde gecen kelimeler
+Denemek icin: oneshot shield test
 ## backup
 oneshot backup [HEDEF] [klasor]
 
@@ -59,16 +76,16 @@ oneshot password
 Parolayi gorunmeden sorar, bilinen sizintilarda arar. Parola internete
 gonderilmez; yalniz ozetinin ilk 5 karakteri gider.
 ## update
-oneshot update            yeni surumu goster, sorup guncelle
-oneshot update --check    yalniz bak (1: yeni surum var)
-oneshot update --yes      sormadan guncelle
+oneshot update            Yeni surumu goster, sorup guncelle
+oneshot update --check    Yalniz bak (1: yeni surum var)
+oneshot update --yes      Sormadan guncelle
 
 Araclari ve kalkanin kurallarini birlikte yeniler. Ozet tutmazsa, arac veya
 kalkan calismazsa eski surume kendisi doner. shield/custom/ korunur.
 ## autoupdate
-oneshot autoupdate on       her gece 02:00-06:00 arasi guncelle
-oneshot autoupdate status   acik mi
-oneshot autoupdate off      kapat
+oneshot autoupdate on       Her gece 02:00-06:00 arasi guncelle
+oneshot autoupdate status   Acik mi
+oneshot autoupdate off      Kapat
 
 Varsayilan olarak kapalidir. Linux ve macOS'ta crontab, Windows'ta Gorev
 Zamanlayici kullanir. Kayit: oneshot logs update
@@ -94,10 +111,10 @@ yeniden calistirin.
 ## gitleaks
 gitleaks: parola ve anahtar arar. "oneshot scan" icinde ve her commit'te calisir.
 
-  oneshot tool gitleaks dir . --redact      dosyalarda ara
-  oneshot tool gitleaks git . --redact      git gecmisinde ara
+  oneshot tool gitleaks dir . --redact      Dosyalarda ara
+  oneshot tool gitleaks git . --redact      Git gecmisinde ara
 
-Yanlis alarm: satirin sonuna  gitleaks:allow  yorumu ekleyin.
+Yanlis alarm: satirin sonuna  Gitleaks:allow  yorumu ekleyin.
 ## osv-scanner
 osv-scanner: kullandiginiz paketlerde bilinen acik ve zararli surum arar.
 
@@ -109,36 +126,36 @@ opengrep: kodda hata kalibi arar.
   oneshot tool opengrep scan --config .oneshot/rules .
   oneshot tool opengrep scan --config .oneshot/rules --severity ERROR src/
 
-Yanlis alarm: satirin sonuna  nosemgrep  yorumu ekleyin.
+Yanlis alarm: satirin sonuna  Nosemgrep  yorumu ekleyin.
 ## restic
 restic: sifreli yedek. Kolay yolu: oneshot backup / oneshot restore
 
-  oneshot tool restic -r HEDEF snapshots                 yedekleri listele
-  oneshot tool restic -r HEDEF check --read-data         butun veriyi dogrula
+  oneshot tool restic -r HEDEF snapshots                 Yedekleri listele
+  oneshot tool restic -r HEDEF check --read-data         Butun veriyi dogrula
   oneshot tool restic -r HEDEF restore latest --target geri --include /dosya
 ## main
 One Shot Security
 
   Tarama
-    scan [klasor]              kodu, paketleri ve gizli bilgileri tara
-    web https://site [alan]    sitenin HTTPS, baslik, cerez, e-posta ve DNS ayarlari
-    password                   parola sizdirilmis mi
+    scan [klasor]              Kodu, paketleri ve gizli bilgileri tara
+    web https://site [alan]    Sitenin HTTPS, baslik, cerez, e-posta ve DNS ayarlari
+    password                   Parola sizdirilmis mi
 
   Koruma
-    shield http://adres:port   uygulamanin onune WAF ve hiz siniri koy (Docker)
-    fail2ban on|off|status     saldiran adresi yasakla: SSH ve web (Linux sunucu)
-    backup HEDEF [klasor]      sifreli yedek al
-    restore HEDEF KLASOR       son yedegi ac
+    shield http://adres:port   Uygulamanin onune WAF ve hiz siniri koy (Docker)
+    fail2ban on|off|status     Saldiran adresi yasakla: SSH ve web (Linux sunucu)
+    backup HEDEF [klasor]      Sifreli yedek al
+    restore HEDEF KLASOR       Son yedegi ac
 
   Bakim
-    setup                      ayarlari sorularla degistir, parca ekle veya cikar
-    logs [report]              ne oldu, kim engellendi
-    update                     yeni surume gec, sorun cikarsa geri al
-    autoupdate on|off|status   her gun otomatik guncelle
-    verify                     kurulu araclar degismis mi
-    tool ARAC ...              bir araci dogrudan calistir
-    skills [klasor]            yapay zeka yardimcilari icin hazir skill'ler
-    version                    surumu goster
+    setup                      Ayarlari sorularla degistir, parca ekle veya cikar
+    logs [report]              Ne oldu, kim engellendi
+    update                     Yeni surume gec, sorun cikarsa geri al
+    autoupdate on|off|status   Her gun otomatik guncelle
+    verify                     Kurulu araclar degismis mi
+    tool ARAC ...              Bir araci dogrudan calistir
+    skills [klasor]            Yapay zeka yardimcilari icin hazir skill'ler
+    version                    Surumu goster
 
 Ayrinti: oneshot help KOMUT  (veya gitleaks, osv-scanner, opengrep, restic)
 English: ONESHOT_LANG=en oneshot help
@@ -148,33 +165,34 @@ oneshot setup
 Kurulum sorularini yeniden acar. Enter standart degeri birakir.
 Ayarlar .oneshot/settings.conf dosyasinda durur:
 
-  ONESHOT_COMPONENTS      kurulu parcalar
-  ONESHOT_LOG_DAYS        90     kayit saklama suresi (gun)
+  ONESHOT_COMPONENTS      Kurulu parcalar
+  ONESHOT_LOG_DAYS        90     Kayit saklama suresi (gun)
   ONESHOT_SYSLOG          no     yes: olaylar sistem gunlugune de gider
   SCAN_LEVEL              all    error: yalniz kesin gorunen kod hatalari
-  BACKUP_TARGET                  yedek hedefi
+  BACKUP_TARGET                  Yedek hedefi
   SHIELD_*                       oneshot help shield
-  F2B_MAXRETRY            5      kac yanlis denemede yasak
-  F2B_FINDTIME            10m    denemeler ne kadar surede sayilir
-  F2B_BANTIME             10m    ilk yasak suresi
-  F2B_ALLOW                      hic yasaklanmayacak adresler
+  CHECK_*  LOGIN_*  TURNSTILE_*  oneshot help login
+  F2B_MAXRETRY            5      Kac yanlis denemede yasak
+  F2B_FINDTIME            10m    Denemeler ne kadar surede sayilir
+  F2B_BANTIME             10m    Ilk yasak suresi
+  F2B_ALLOW                      Hic yasaklanmayacak adresler
   F2B_WEB                 no     yes: kalkana saldiranlari da yasakla
 
 Sorusuz kurulum: ./install.sh --yes --with shield,fail2ban
 ## logs
-oneshot logs                     son islemler
-oneshot logs report              engellenen ve yasaklanan adresler
-oneshot logs scan                son taramanin ciktisi (web, backup, update ...)
-oneshot logs shield|fail2ban     canli koruma kayitlari
+oneshot logs                     Son islemler
+oneshot logs report              Engellenen ve yasaklanan adresler
+oneshot logs scan                Son taramanin ciktisi (web, backup, update ...)
+oneshot logs shield|fail2ban     Canli koruma kayitlari
 oneshot logs export DOSYA.tar.gz kayitlari ozetiyle birlikte paketle
 
 Klasor: .oneshot/monitor/logs. Kayitlarda IP adresi bulunur.
 ## fail2ban
 oneshot fail2ban on [adres ...]   SSH'yi ve kalkani koru (Debian, Ubuntu; sudo)
-oneshot fail2ban test             yasak gercekten isliyor mu
-oneshot fail2ban status           kimler yasakli
-oneshot fail2ban unban ADRES      yasagi kaldir
-oneshot fail2ban off              ayarimizi kaldir
+oneshot fail2ban test             Yasak gercekten isliyor mu
+oneshot fail2ban status           Kimler yasakli
+oneshot fail2ban unban ADRES      Yasagi kaldir
+oneshot fail2ban off              Ayarimizi kaldir
 
 SSH: 10 dakikada 5 yanlis deneme. Web: 10 dakikada 10 engellenen istek.
 Yasak 10 dakika baslar, tekrarlayanda 1 haftaya kadar uzar.
