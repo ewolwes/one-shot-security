@@ -42,7 +42,7 @@ run srv "$K" server
 check "degistirilmis sshd, preload ve PAM yakalanir" "var var var" "$(has 'EKSIK.*/usr/sbin/sshd') $(has 'EKSIK.*ld.so.preload') $(has 'EKSIK.*pam.d/common-auth')"
 
 # --- duzeltilmis sunucu
-sh_ 'rm /etc/ld.so.preload; cp /root/sshd.asil /usr/sbin/sshd; sed -i /pam_exec/d /etc/pam.d/common-auth; sed -i /^gizli:/d /etc/passwd; sed -i /^bos:/d /etc/shadow; pkill -f 6379
+sh_ 'rm /etc/ld.so.preload; cp /root/sshd.asil /usr/sbin/sshd; sed -i /pam_exec/d /etc/pam.d/common-auth; sed -i /^gizli:/d /etc/passwd; sed -i /^bos:/d /etc/shadow; pkill -x python3
   printf "PasswordAuthentication no\nKbdInteractiveAuthentication no\nPermitRootLogin prohibit-password\nPort 1988\n" > /etc/ssh/sshd_config.d/00-test.conf
   nft add table inet f; nft "add chain inet f input { type filter hook input priority 0; policy drop; }"; nft add rule inet f input ct state established,related accept; nft add rule inet f input iif lo accept' 2>/dev/null
 run srv "$K" server

@@ -186,18 +186,22 @@ device_mac() {
 }
 
 device_windows() {
-  local dir f wifi=0 ps
+  local dir f wifi=""
   ps() { powershell.exe -NoProfile -NonInteractive -Command "$1" < /dev/null 2>/dev/null | tr -d '\r'; }
   # Profil dosyalari dile bagli degildir; Wi-Fi parolalari istenmez.
   dir="$(mktemp -d)"
   MSYS2_ARG_CONV_EXCL='*' netsh wlan export profile "folder=$(cygpath -w "$dir")" >/dev/null 2>&1
   for f in "$dir"/*.xml; do
     [ -f "$f" ] || continue
+    wifi="${wifi:-0}"
     if grep -q '<authentication>open</authentication>' "$f" && grep -q '<encryption>none</encryption>' "$f" && grep -q '<connectionMode>auto</connectionMode>' "$f"; then
       wifi=1; open_wifi "$(sed -nE 's#^[[:space:]]*<name>(.*)</name>.*#\1#p' "$f" | head -n 1)"; fi
   done
   rm -rf "$dir"
-  [ "$wifi" = 1 ] || ok "$(T "Sifresiz aga kendiliginden baglanmiyor" "Does not join open networks by itself")"
+  case "$wifi" in
+    0) ok "$(T "Sifresiz aga kendiliginden baglanmiyor" "Does not join open networks by itself")" ;;
+    "") info "$(T "Kayitli Wi-Fi agi bulunamadi, denetlenmedi" "No saved Wi-Fi network was found, nothing was checked")" ;;
+  esac
   case "$(ps "(New-Object -ComObject Shell.Application).NameSpace(\$env:SystemDrive).Self.ExtendedProperty('System.Volume.BitLockerProtection')")" in
     1|3|5) ok "$(T "Disk sifreli" "The disk is encrypted") (BitLocker)" ;;
     *) bad "$(T "Disk sifreli gorunmuyor" "The disk does not look encrypted") (BitLocker)" ;;
