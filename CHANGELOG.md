@@ -7,6 +7,7 @@
 - `link`: şüpheli bağlantıyı resmî zararlı adres listesinde arar. / Looks up a suspicious link in an official list of malicious addresses.
 - `gateway`: ağ geçidinin donanım adresi değişince haber verir. / Reports a change of the gateway's hardware address.
 - Yazdırılabilir ekip yönergesi. / Printable team policy.
+- Not: 1.3.0, Apple işlemcili (M serisi) Mac'lerde denenmedi, GitHub boş test makinesi veremedi. Intel Mac, Linux ve Windows testleri geçti. / Note: 1.3.0 was not tested on Apple silicon (M series) Macs because GitHub had no free test machine. Intel Mac, Linux and Windows tests passed.
 
 ## 1.2.1
 
