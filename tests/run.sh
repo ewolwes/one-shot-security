@@ -130,6 +130,11 @@ cp "$ROOT/settings.example.conf" "$T/sablon.conf"
 check "sablon standart degerleri verir" "$(kit tr 'SETTINGS=/yok; settings_load; drop_component hook; for k in $SETTING_KEYS; do echo "$k=${!k}"; done')" \
   "$(kit tr "SETTINGS='$T/sablon.conf'; settings_load; drop_component hook; for k in \$SETTING_KEYS; do echo \"\$k=\${!k}\"; done")"
 
+# --- yalniz denetimler: butun parcalar cikarilabilir, secim hatirlanir
+copy_kit "$T/bos/.oneshot"
+run "$T/bos/.oneshot/install.sh" --yes --without opengrep,gitleaks,osv-scanner,restic; check "parcasiz kurulum" 0 $rc
+run "$T/bos/.oneshot/install.sh" --yes; check "parcasiz secim hatirlanir" "0 yok" "$rc $([ -e "$T/bos/.oneshot/bin/installed" ] && echo var || echo yok)"
+
 # --- mevcut kancalar
 git init -q "$T/kancali"; printf '#!/bin/sh\n# benim\n' > "$T/kancali/.git/hooks/pre-commit"
 run "$K/install.sh" --yes "$T/kancali"; check "mevcut kancaya dokunulmaz" "# benim" "$(tail -n 1 "$T/kancali/.git/hooks/pre-commit")"

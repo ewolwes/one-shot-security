@@ -225,7 +225,7 @@ install_all() {
 for c in curl tar $(if [ -z "$EXE" ] && has_component restic; then echo bzip2; fi); do
   command -v "$c" >/dev/null 2>&1 || die "$(T "Gerekli program yok" "Required program is missing"): $c"
 done
-STEPS="$(printf '%s' "$ONESHOT_COMPONENTS" | tr ',' '\n' | grep -cvE '^(bot-check|login-guard)?$')"
+STEPS="$(printf '%s' "$ONESHOT_COMPONENTS" | tr ',' '\n' | grep -cvE '^(bot-check|login-guard)?$' || true)"
 START="$(date +%s)"
 LOGFILE="$LOGS/install/$(date -u +%Y-%m-%dT%H%M%SZ)-$$.log"
 mkdir -p "$LOGS/install"

@@ -92,7 +92,9 @@ settings_load() {
   : "${SERVER_SCHEDULE:=off}" "${SERVER_TIME:=07:00}" "${SERVER_PORTS:=}" "${SERVER_SKIP:=}"
   : "${GATEWAY_MINUTES:=5}" "${DEVICE_SKIP:=}" "${LINK_ONLINE:=yes}" "${LINK_BLOCK:=}"
   # Kurulumdan once bilesen listesi yoktur: dort arac secili sayilir.
+  # "none": kullanici butun parcalari cikarmis, yalniz denetimleri kullaniyor.
   : "${ONESHOT_COMPONENTS:=${TOOLS// /,}}"
+  [ "$ONESHOT_COMPONENTS" != none ] || ONESHOT_COMPONENTS=""
   settings_check
 }
 
@@ -108,6 +110,7 @@ settings_save() {
   settings_check
   {
     echo "# One Shot Security. Degistirmek icin / to change: oneshot setup"
+    [ -n "$ONESHOT_COMPONENTS" ] || echo ONESHOT_COMPONENTS=none
     for k in $SETTING_KEYS; do [ -z "${!k}" ] || printf '%s=%s\n' "$k" "${!k}"; done
   } > "$SETTINGS.new"
   mv "$SETTINGS.new" "$SETTINGS"

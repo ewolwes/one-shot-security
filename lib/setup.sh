@@ -336,7 +336,7 @@ main_page() { # secilebilecekler
     printf '\n  %s\n  > ' "$(T "Numara: Ekle, ayarla veya cikar    A: Hepsini ekle    Enter: Kur    Q: Vazgec" "Number: Add, set up or remove    A: Add all    Enter: Install    Q: Quit")"
     read_line
     case "$REPLY" in
-      "") if has_component shield && [ -z "$SHIELD_BACKEND" ]; then open_component shield; else [ -z "$ONESHOT_COMPONENTS" ] || return 0; fi ;;
+      "") if has_component shield && [ -z "$SHIELD_BACKEND" ]; then open_component shield; else return 0; fi ;;
       q|Q) T "  Vazgecildi, hicbir sey degismedi." "  Cancelled, nothing was changed."; exit 0 ;;
       a|A) for c in "$@"; do has_component "$c" || open_component "$c"; done ;;
       *) for n in ${REPLY//,/ }; do
