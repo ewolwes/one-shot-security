@@ -81,7 +81,8 @@ jobs:
   yayin:
     name: Yeni surumu yayimla
     needs: [kaynak, kurulum, kalkan, sunucu]
-    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    # Zamanli calisma da yayimlar: GitHub'da bos makine bulunamazsa surum sonra tamamlanir.
+    if: (github.event_name == 'push' || github.event_name == 'schedule') && github.ref == 'refs/heads/main'
     runs-on: ubuntu-24.04
     timeout-minutes: 5
     permissions:
